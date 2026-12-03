@@ -1,6 +1,6 @@
 # ODONTOLOGIA · prueba completa en navegador (computadora y celular) con el script REAL simulado.
 # Uso: python3 tests/navegador.py   (levanta el sitio y el simulador solos; capturas en /tmp/odonto-capturas)
-import json, os, subprocess, sys, time, urllib.request, zipfile, io
+import json, re, os, subprocess, sys, time, urllib.request, zipfile, io
 from playwright.sync_api import sync_playwright, expect
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -24,7 +24,7 @@ def preparar(ctx):
         route.fulfill(status=200, content_type="application/json", body=urllib.request.urlopen(req).read())
     ctx.route("https://script.google.com/**", script)
     ctx.route("**/js/config.js*", lambda route: route.fulfill(status=200, content_type="application/javascript",
-        body=open(os.path.join(RAIZ, "js/config.js"), encoding="utf8").read().replace('URL_SCRIPT: ""', 'URL_SCRIPT: "%s"' % URL_FALSA)))
+        body=re.sub(r'URL_SCRIPT: "[^"]*"', 'URL_SCRIPT: "%s"' % URL_FALSA, open(os.path.join(RAIZ, "js/config.js"), encoding="utf8").read())))
     ctx.route("https://www.google.com/**", lambda route: route.fulfill(status=200, content_type="text/html", body="<html><body>mapa</body></html>"))
     ctx.route("https://drive.google.com/**", lambda route: route.fulfill(status=200, content_type="image/webp", body=open(os.path.join(RAIZ, "img/general-640.webp"), "rb").read()))
 

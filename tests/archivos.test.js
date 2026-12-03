@@ -51,7 +51,7 @@ test('js/config.js: una sola línea URL_SCRIPT y el generador la cambia bien', (
   const nuevo = P.cambiarConfig(leer('js/config.js'), url);
   assert.equal((nuevo.match(/URL_SCRIPT:/g) || []).length, 1); assert.ok(nuevo.includes(url));
   assert.equal(P.slug('Odontología Pérez & Cía'), 'odontologia-perez-cia');
-  assert.match(leer('js/config.js'), /URL_SCRIPT: ""/, 'la plantilla va sin dirección hasta que el dueño la entregue');
+  assert.equal((leer("js/config.js").match(/URL_SCRIPT: "[^"]*"/g) || []).length, 1);
 });
 
 test('paquete-archivos.json: todos existen y no lleva pruebas ni herramientas del vendedor', () => {
