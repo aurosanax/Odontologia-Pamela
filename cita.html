@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agendar cita | Consultorio odontológico</title>
+<meta name="description" content="Agenda tu cita odontológica en línea: elige el servicio, el día y la hora libre.">
+<meta name="theme-color" content="#023e8a">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css/sitio.css?v=1.0.0">
+</head>
+<body data-pagina="cita">
+<div class="aviso-general oculto" id="avisoGeneral"></div>
+<header class="cabecera"><div id="cabecera"></div></header>
+<nav class="menu" id="menu" aria-label="Menú principal"></nav>
+<div class="encabezado-pagina"><div class="contenedor"><h1>Agenda tu cita</h1><p id="subtitulo">Elige el servicio, el día y la hora que prefieras.</p></div></div>
+
+<main class="contenedor" style="max-width:860px">
+  <div class="caja oculto" id="sinAgenda" style="text-align:center"></div>
+
+  <form class="pasos" id="formCita" novalidate>
+    <div class="paso">
+      <h2><i>1</i> Servicio</h2>
+      <div class="campo"><label for="cServicio">¿Qué necesitas?</label><select id="cServicio"></select></div>
+    </div>
+    <div class="paso">
+      <h2><i>2</i> Día</h2>
+      <div class="opciones dias" id="cDias"></div>
+    </div>
+    <div class="paso">
+      <h2><i>3</i> Hora</h2>
+      <div class="opciones" id="cHoras"><p class="vacio">Primero elige el día.</p></div>
+    </div>
+    <div class="paso">
+      <h2><i>4</i> Tus datos</h2>
+      <div class="campos">
+        <div class="campo"><label for="cNombre">Nombre y apellido</label><input id="cNombre" autocomplete="name" maxlength="100" required></div>
+        <div class="campo"><label for="cCelular">Celular (WhatsApp)</label><input id="cCelular" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0991234567" required></div>
+        <div class="campo"><label for="cCorreo">Correo (opcional)</label><input id="cCorreo" type="email" autocomplete="email" maxlength="100"></div>
+        <div class="campo"><label for="cNota">Motivo o comentario (opcional)</label><input id="cNota" maxlength="300" placeholder="Ej.: dolor en una muela"></div>
+        <div class="trampa" aria-hidden="true"><label>No llenar<input id="cSitio" tabindex="-1" autocomplete="off"></label></div>
+      </div>
+      <div class="resumen-cita oculto" id="cResumen"></div>
+      <label class="acepto"><input type="checkbox" id="cAcepto"><span id="cPrivacidad">Acepto que mis datos se usen solo para gestionar mi cita.</span></label>
+      <button class="boton b-cita" id="cEnviar" type="submit" style="width:100%">Agendar mi cita</button>
+    </div>
+  </form>
+
+  <div class="caja listo oculto" id="listo"></div>
+</main>
+
+<section class="pie-contacto" id="pieContacto" style="margin-top:30px"></section>
+<div class="mapa oculto" id="mapa"></div>
+<div class="mapa-boton oculto" id="mapaBoton"></div>
+<footer class="legal" id="legal"></footer>
+<div class="redes oculto" id="redes"></div>
+<a class="oculto" id="fCita" href="cita.html"></a>
+<a class="flotante f-wa oculto" id="fWa" href="#" target="_blank" rel="noopener">WhatsApp</a>
+<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+<script src="js/config.js?v=1.0.0"></script>
+<script src="js/comun.js?v=1.0.0"></script>
+<script src="js/cita.js?v=1.0.0"></script>
+<script src="js/sitio.js?v=1.0.0"></script>
+</body>
+</html>

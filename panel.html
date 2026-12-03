@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel del consultorio</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#023e8a">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+<link rel="manifest" href="manifest-panel.json">
+<link rel="stylesheet" href="css/panel.css?v=1.0.0">
+</head>
+<body>
+<div class="acceso" id="vAcceso">
+  <div class="caja-acceso">
+    <img class="logo" id="aLogo" src="img/logo.webp" alt="">
+    <h1>Panel del consultorio</h1>
+    <form id="fIngreso" class="oculto" autocomplete="on">
+      <div class="campo"><label class="et" for="lUsuario">Usuario</label><input id="lUsuario" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+      <div class="campo"><label class="et" for="lClave">Clave</label><input id="lClave" type="password" autocomplete="current-password"></div>
+      <label class="recordar"><input type="checkbox" id="lRecordar"> Mantener la sesión en este equipo</label>
+      <button class="btn btn-p btn-ancho" id="btnIngresar" type="submit">Ingresar</button>
+      <p class="nota centro" style="margin-top:14px"><a href="index.html">← Ver la página del consultorio</a></p>
+    </form>
+    <div id="fInstalar" class="oculto">
+      <p class="nota centro">El sistema todavía no está instalado. Abre el instalador: revisa todo paso a paso y crea el usuario dueño.</p>
+      <a class="btn btn-p btn-ancho" href="instalar.html">Abrir el instalador</a>
+    </div>
+    <div id="fSinScript" class="oculto">
+      <p class="nota centro">Falta conectar el script. Pega la dirección /exec de tu Apps Script en <b>js/config.js</b>.</p>
+      <a class="btn btn-g btn-ancho" href="instalar.html">Ver el diagnóstico</a>
+    </div>
+    <p class="nota centro" id="cargando">Cargando…</p>
+  </div>
+</div>
+
+<div class="oculto" id="vApp">
+  <header class="barra"><div class="barra-in">
+    <img id="bLogo" src="img/favicon.png" alt="">
+    <div class="nom"><span id="bConsultorio">Consultorio</span><small id="bQuien"></small></div>
+    <a class="btn btn-peq" href="index.html" target="_blank" rel="noopener" title="Ver la página">Ver página</a>
+    <button class="btn btn-peq" id="btnSalir">Salir</button>
+  </div></header>
+  <nav class="pestanas"><div class="pestanas-in" id="pestanas"></div></nav>
+  <main class="contenido" id="sec"></main>
+</div>
+<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+<script src="js/config.js?v=1.0.0"></script>
+<script src="js/comun.js?v=1.0.0"></script>
+<script src="js/fotos.js?v=1.0.0"></script>
+<script src="js/panel.js?v=1.0.0"></script>
+<script src="js/ojo.js?v=1.0.0"></script>
+</body>
+</html>

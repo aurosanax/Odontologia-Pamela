@@ -1,0 +1,548 @@
+/* ODONTOLOGIA · panel del consultorio · v1.0.0
+   Cada acción viaja con el token de sesión; el script revisa sesión y rol en cada una. */
+(function () {
+  "use strict";
+  var O = window.ODONTO, esc = O.esc;
+  var $ = function (id) { return document.getElementById(id); };
+  var S = { token: "", usuario: "", nombre: "", rol: "", sec: "inicio", ultima: null, servicios: [], conf: {}, filtro: "hoy", fecha: "", reloj: 0 };
+  var CLAVE = "odonto_sesion";
+  var SECCIONES = [
+    ["inicio", "Inicio", 1], ["citas", "Citas", 1], ["Servicios", "Servicios", 0], ["Especialidades", "Especialidades", 0], ["Promociones", "Promociones", 0],
+    ["Resenas", "Reseñas", 0], ["config", "Configuración", 0], ["usuarios", "Usuarios", 0], ["papelera", "Papelera", 0], ["bitacora", "Bitácora", 0], ["cuenta", "Mi clave", 1]
+  ];
+  var LISTAS = {
+    Servicios: { principal: "nombre", nuevo: "Nuevo servicio", campos: [["nombre", "Nombre", "text"], ["descripcion", "Descripción", "area"], ["precio", "Precio desde (opcional, solo números)", "num"], ["duracion_min", "Duración de la cita (minutos)", "num", "30"], ["foto", "Foto", "foto"], ["orden", "Orden en la página", "num", "99"], ["activo", "Visible en la página", "si"]] },
+    Especialidades: { principal: "nombre", nuevo: "Nueva especialidad", campos: [["nombre", "Nombre", "text"], ["descripcion", "Descripción corta", "area"], ["orden", "Orden", "num", "99"], ["activo", "Visible en la página", "si"]] },
+    Promociones: { principal: "titulo", nuevo: "Nueva promoción", campos: [["titulo", "Título", "text"], ["descripcion", "Descripción", "area"], ["precio", "Precio (opcional)", "num"], ["vence", "Válida hasta (vacío = sin fecha)", "date"], ["foto", "Foto", "foto"], ["orden", "Orden", "num", "99"], ["activo", "Visible en la página", "si"]] },
+    Resenas: { principal: "nombre", nuevo: "Nueva reseña", nota: "Publica solo reseñas reales, con permiso del paciente.", campos: [["nombre", "Nombre del paciente (ej. María G.)", "text"], ["texto", "Lo que dijo el paciente", "area"], ["estrellas", "Estrellas", "estrellas", "5"], ["fecha", "Fecha", "date"], ["activo", "Visible en la página", "si"]] }
+  };
+  var FOTOS_CONFIG = [
+    ["logo", "Logo", { max: 900, movil: 0 }], ["favicon", "Ícono de la pestaña (cuadrado)", { max: 256, movil: 0, cuadrado: true, png: true }],
+    ["foto_profesional", "Foto del profesional", { max: 1000, movil: 640, pareja: "foto_profesional_movil" }],
+    ["portada", "Portada para computadora (horizontal)", { max: 1920, movil: 0 }], ["portada_movil", "Portada para celular", { max: 1200, movil: 0 }]
+  ];
+  var FABRICA = { logo: "img/logo.webp", favicon: "img/favicon.png", foto_profesional: "img/profesional.webp", foto_profesional_movil: "img/profesional-640.webp", portada: "img/portada.webp", portada_movil: "img/portada-movil.webp" };
+  var GRUPOS = [
+    ["Consultorio", ["consultorio", "profesional", "especialidad_profesional"]],
+    ["Contacto y mapa", ["whatsapp", "telefono", "correo", "direccion", "ciudad", "mapa_enlace", "mapa_embed:area"]],
+    ["Redes sociales", ["facebook", "instagram", "tiktok", "youtube"]],
+    ["Textos de la página", ["aviso_general", "portada_titulo", "portada_resaltado", "portada_texto:area", "nosotros_titulo", "nosotros_texto:area", "confianza:area", "aviso_servicios:area", "mensaje_whatsapp", "cita_texto_confirmada:area", "aviso_legal:area", "privacidad:area"]],
+    ["Citas en línea", ["citas_activas:si", "cita_minutos:num", "cita_dias_adelante:num", "cita_anticipacion_horas:num", "dias_cerrados:area"]],
+    ["Seguridad del ingreso", ["intentos_max:num", "intentos_minutos:num"]]
+  ];
+  var AYUDA = {
+    whatsapp: "Con código de país, sin + ni espacios. Ej.: 593991234567 (si escribes 0991234567 se corrige solo).",
+    mapa_enlace: "En Google Maps: Compartir > Copiar vínculo.", mapa_embed: "En Google Maps: Compartir > Insertar un mapa > Copiar HTML, y pégalo aquí completo.",
+    confianza: "Una tarjeta por línea: Título | texto.", nosotros_texto: "Un párrafo por línea.", dias_cerrados: "Fechas sin atención, separadas por coma. Ej.: 2026-12-25, 2027-01-01",
+    aviso_general: "Franja destacada arriba de la página. Déjalo vacío para no mostrarla.", intentos_max: "Tras estos intentos fallidos seguidos se pide una pausa corta. 0 = sin pausa."
+  };
+
+  /* ================= utilidades ================= */
+  function guardarSesion(rec) {
+    var v = JSON.stringify({ token: S.token, usuario: S.usuario, nombre: S.nombre, rol: S.rol });
+    try { sessionStorage.setItem(CLAVE, v); if (rec) localStorage.setItem(CLAVE, v); else localStorage.removeItem(CLAVE); } catch (e) {}
+  }
+  function leerSesion() { try { return JSON.parse(sessionStorage.getItem(CLAVE) || localStorage.getItem(CLAVE) || "null"); } catch (e) { return null; } }
+  function borrarSesion() { try { sessionStorage.removeItem(CLAVE); localStorage.removeItem(CLAVE); } catch (e) {} }
+  var PARAR = { parar: true };
+  function pedir(accion, datos) {
+    return O.api(accion, Object.assign({ token: S.token }, datos || {})).then(function (r) {
+      if (r && r.sesion === false) { salirLocal(); O.aviso(r.mensaje || "Tu sesión terminó. Ingresa otra vez.", "error"); throw PARAR; }
+      return r || { ok: false, mensaje: "Sin respuesta del script." };
+    }, function (e) { if (e === PARAR) throw e; O.aviso("Sin conexión por ahora. Revisa internet e inténtalo otra vez.", "error"); throw PARAR; });
+  }
+  function seguro(p) { return p.catch(function (e) { if (e !== PARAR) { console.error(e); O.aviso("Algo falló en la pantalla. Toca Actualizar.", "error"); } }); }
+  function dueno() { return S.rol === "Dueño"; }
+  function hoy() { return O.hoyEn(S.conf.zona_horaria); }
+  function fecha(f) { return f ? O.fechaLarga(f) : ""; }
+
+  function ventana(titulo, cuerpo, botones) {
+    var v = document.createElement("div"); v.className = "velo";
+    v.innerHTML = '<div class="ventana" role="dialog" aria-modal="true"><div class="v-cab"><h3>' + esc(titulo) + '</h3><button type="button" aria-label="Cerrar">✕</button></div><div class="v-cuerpo"></div><div class="v-pie"></div></div>';
+    var c = v.querySelector(".v-cuerpo"); if (typeof cuerpo === "string") c.innerHTML = cuerpo; else c.appendChild(cuerpo);
+    var cerrar = function () { v.remove(); document.removeEventListener("keydown", tecla); };
+    var tecla = function (e) { if (e.key === "Escape" && v === document.querySelector(".velo:last-of-type")) cerrar(); };
+    v.querySelector(".v-cab button").onclick = cerrar;
+    var pie = v.querySelector(".v-pie");
+    (botones || []).forEach(function (b) {
+      var x = document.createElement(b.href ? "a" : "button"); x.className = "btn " + (b.cls || "btn-g"); x.textContent = b.t;
+      if (b.href) { x.href = b.href; x.target = "_blank"; x.rel = "noopener"; x.onclick = function () { cerrar(); }; }
+      else { x.type = "button"; x.onclick = function () { b.fn ? b.fn(cerrar, x, v) : cerrar(); }; }
+      pie.appendChild(x);
+    });
+    if (!(botones || []).length) pie.remove();
+    document.addEventListener("keydown", tecla);
+    document.body.appendChild(v);
+    var f = v.querySelector("input,select,textarea"); if (f && window.innerWidth > 720) setTimeout(function () { f.focus(); }, 50);
+    return { v: v, cerrar: cerrar };
+  }
+  function confirmar(msg, si, cls) {
+    return new Promise(function (ok) {
+      ventana("Confirmar", "<p>" + esc(msg) + "</p>", [{ t: "No", fn: function (c) { c(); ok(false); } }, { t: si || "Sí", cls: cls || "btn-p", fn: function (c) { c(); ok(true); } }]);
+    });
+  }
+  function pedirTexto(titulo, etiqueta, valor) {
+    return new Promise(function (ok) {
+      ventana(titulo, '<div class="campo"><label class="et" for="vTexto">' + esc(etiqueta) + '</label><input id="vTexto" maxlength="200" value="' + esc(valor || "") + '"></div>',
+        [{ t: "Volver", fn: function (c) { c(); ok(null); } }, { t: "Aceptar", cls: "btn-p", fn: function (c, b, v) { var t = v.querySelector("#vTexto").value.trim(); c(); ok(t); } }]);
+    });
+  }
+  function ocupado(b, si, texto) { if (!b) return; if (si) { b.dataset.t = b.textContent; b.disabled = true; b.textContent = texto || "Guardando…"; } else { b.disabled = false; b.textContent = b.dataset.t || b.textContent; } }
+  function pitido() { try { var a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.value = 0.08; o.connect(g); g.connect(a.destination); o.start(); setTimeout(function () { o.frequency.value = 1180; }, 140); setTimeout(function () { o.stop(); a.close(); }, 320); } catch (e) {} }
+
+  /* ================= acceso ================= */
+  function mostrar(id) { ["fIngreso", "fInstalar", "fSinScript", "cargando"].forEach(function (x) { $(x).classList.toggle("oculto", x !== id); }); }
+  function inicioAcceso() {
+    O.cargarPublico(function (D) { S.conf = D.config; O.tema(D.config); var l = O.url(D.config.logo); if (l) $("aLogo").src = l; });
+    if (!O.hayScript()) return mostrar("fSinScript");
+    var s = leerSesion();
+    if (s && s.token) {
+      Object.assign(S, s);
+      return pedir("resumen").then(function (r) { if (r.ok) entrar(r.datos); else mostrar("fIngreso"); }).catch(function () { comprobarInstalacion(); });
+    }
+    comprobarInstalacion();
+  }
+  function comprobarInstalacion() {
+    mostrar("cargando");
+    O.api("estado", {}, true).then(function (e) { mostrar(e && e.instalado ? "fIngreso" : "fInstalar"); })
+      .catch(function () { mostrar("fIngreso"); O.aviso("No pudimos conectar con el script. Revisa internet.", "error"); });
+  }
+  $("fIngreso").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var u = $("lUsuario").value.trim().toLowerCase(), c = $("lClave").value, b = $("btnIngresar");
+    if (!u || !c) return O.aviso("Escribe tu usuario y tu clave.", "error");
+    ocupado(b, true, "Ingresando…");
+    O.api("login", { usuario: u, clave: c, equipo: (navigator.userAgent || "").replace(/^Mozilla\/5\.0 /, "").slice(0, 80) }).then(function (r) {
+      ocupado(b, false);
+      if (!r || !r.ok) { if (r && r.instalar) mostrar("fInstalar"); return O.aviso((r && r.mensaje) || "No se pudo ingresar.", "error"); }
+      $("lClave").value = "";
+      S.token = r.token; S.usuario = r.usuario; S.nombre = r.nombre; S.rol = r.rol; S.ultima = null;
+      guardarSesion($("lRecordar").checked);
+      seguro(pedir("resumen").then(function (x) { entrar(x.datos || {}); }));
+    }).catch(function () { ocupado(b, false); O.aviso("Sin conexión por ahora. Inténtalo otra vez.", "error"); });
+  });
+  function salirLocal() {
+    clearInterval(S.reloj); borrarSesion(); S.token = "";
+    document.querySelectorAll(".velo").forEach(function (v) { v.remove(); });
+    $("vApp").classList.add("oculto"); $("vAcceso").classList.remove("oculto"); mostrar("fIngreso");
+  }
+  $("btnSalir").addEventListener("click", function () { var t = S.token; O.api("cerrar", { token: t }).catch(function () {}); salirLocal(); O.aviso("Sesión cerrada."); });
+
+  function entrar(res) {
+    $("vAcceso").classList.add("oculto"); $("vApp").classList.remove("oculto");
+    $("bQuien").textContent = S.nombre + " · " + S.rol;
+    pintarBarra(res);
+    $("pestanas").innerHTML = SECCIONES.filter(function (s) { return s[2] || dueno(); })
+      .map(function (s) { return '<button type="button" data-s="' + s[0] + '">' + s[1] + (s[0] === "citas" ? '<span class="globo oculto" id="globoCitas"></span>' : "") + "</button>"; }).join("");
+    S.ultima = res.ultima_creada || "";
+    clearInterval(S.reloj); S.reloj = setInterval(vigilar, 60000);
+    ir(S.sec);
+    seguro(pedir("lista", { pestana: "Servicios" }).then(function (r) { if (r.ok) S.servicios = r.datos; }));
+  }
+  function pintarBarra(res) {
+    if (res.consultorio) { $("bConsultorio").textContent = res.consultorio; document.title = "Panel · " + res.consultorio; }
+    var f = O.url(S.conf.favicon); if (f) $("bLogo").src = f;
+  }
+  /* Aviso de citas nuevas (cada minuto) */
+  function vigilar() {
+    if (!S.token || document.hidden) return;
+    pedir("resumen").then(function (r) {
+      if (!r.ok) return;
+      var d = r.datos;
+      if (S.ultima !== null && d.ultima_creada && d.ultima_creada > S.ultima) {
+        var g = $("globoCitas"); if (g) { g.textContent = "nueva"; g.classList.remove("oculto"); }
+        O.aviso("📅 Nueva cita" + (d.ultimas_web && d.ultimas_web.length ? " de " + d.ultimas_web.join(", ") : ""), "ok"); pitido();
+        if (S.sec === "citas" || S.sec === "inicio") ir(S.sec);
+      }
+      S.ultima = d.ultima_creada || S.ultima;
+    }).catch(function () {});
+  }
+  $("pestanas").addEventListener("click", function (e) { var b = e.target.closest("[data-s]"); if (b) ir(b.getAttribute("data-s")); });
+  function ir(sec) {
+    if (!SECCIONES.some(function (s) { return s[0] === sec && (s[2] || dueno()); })) sec = "inicio";
+    S.sec = sec;
+    document.querySelectorAll("#pestanas button").forEach(function (b) { b.classList.toggle("activa", b.getAttribute("data-s") === sec); });
+    if (sec === "citas") { var g = $("globoCitas"); if (g) g.classList.add("oculto"); }
+    $("sec").innerHTML = '<div class="cargando">Cargando…</div>';
+    var f = { inicio: vInicio, citas: vCitas, config: vConfig, usuarios: vUsuarios, papelera: vPapelera, bitacora: vBitacora, cuenta: vCuenta }[sec] || function () { return vLista(sec); };
+    seguro(Promise.resolve().then(f));
+    window.scrollTo(0, 0);
+  }
+
+  /* ================= Inicio ================= */
+  var instalarApp = null;
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); instalarApp = e; var b = $("btnApp"); if (b) b.classList.remove("oculto"); });
+  function vInicio() {
+    return Promise.all([pedir("resumen"), pedir("citas", { desde: hoy(), hasta: hoy() })]).then(function (x) {
+      var r = x[0].datos || {}, citas = (x[1].datos || []).filter(function (c) { return c.estado !== "Cancelada"; });
+      pintarBarra(r);
+      $("sec").innerHTML = '<div class="cabeza"><h2>Hola, ' + esc(S.nombre) + '</h2><button class="btn btn-p" id="btnNueva">+ Nueva cita</button><button class="btn btn-g oculto" id="btnApp">Instalar como app</button></div>' +
+        '<div class="cifras"><div class="cifra"><b>' + (r.hoy || 0) + '</b><span>Citas de hoy</span></div><div class="cifra"><b>' + (r.pendientes || 0) + '</b><span>Por confirmar</span></div><div class="cifra"><b>' + (r.semana || 0) + "</b><span>Próximos 7 días</span></div></div>" +
+        (r.avisos && r.avisos.length ? '<div class="tarjeta"><h3>Para revisar</h3><ul class="avisos-lista">' + r.avisos.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("") + "</ul></div>" : "") +
+        '<div class="tarjeta"><h3>Hoy · ' + esc(fecha(hoy())) + "</h3>" + (citas.length ? '<div id="listaHoy"></div>' : '<p class="nota">No hay citas para hoy.</p>') + "</div>" +
+        '<p class="nota centro">Versión ' + esc(r.version || "") + " · los datos se guardan en tu hoja de Google.</p>";
+      if (citas.length) pintarCitas($("listaHoy"), citas, false);
+      $("btnNueva").onclick = function () { modalCita(null); };
+      if (instalarApp) $("btnApp").classList.remove("oculto");
+      $("btnApp").onclick = function () { if (instalarApp) { instalarApp.prompt(); instalarApp = null; $("btnApp").classList.add("oculto"); } };
+    });
+  }
+
+  /* ================= Citas ================= */
+  function vCitas() {
+    var h = hoy(), q = {};
+    if (S.filtro === "hoy") q = { desde: h, hasta: h };
+    else if (S.filtro === "proximas") q = { desde: h };
+    else if (S.filtro === "pendientes") q = { desde: h, estado: "Pendiente" };
+    else if (S.filtro === "pasadas") q = { hasta: O.sumarDias(h, -1) };
+    else if (S.filtro === "fecha" && S.fecha) q = { desde: S.fecha, hasta: S.fecha };
+    return pedir("citas", q).then(function (r) {
+      if (!r.ok) throw new Error(r.mensaje);
+      var l = r.datos || []; if (S.filtro === "pasadas") l.reverse();
+      var chips = [["hoy", "Hoy"], ["proximas", "Próximas"], ["pendientes", "Por confirmar"], ["pasadas", "Pasadas"], ["todas", "Todas"]];
+      $("sec").innerHTML = '<div class="cabeza"><h2>Citas</h2><button class="btn btn-g btn-peq" id="btnAct">↻ Actualizar</button><button class="btn btn-p" id="btnNueva">+ Nueva cita</button></div>' +
+        '<div class="filtros">' + chips.map(function (c) { return '<button type="button" class="chip' + (S.filtro === c[0] ? " sel" : "") + '" data-f="' + c[0] + '">' + c[1] + "</button>"; }).join("") +
+        '<input type="date" id="fFecha" value="' + esc(S.filtro === "fecha" ? S.fecha : "") + '" aria-label="Ver un día"></div><div id="listaCitas"></div>';
+      pintarCitas($("listaCitas"), l, true);
+      $("btnNueva").onclick = function () { modalCita(null); };
+      $("btnAct").onclick = function () { ir("citas"); };
+      $("sec").querySelector(".filtros").onclick = function (e) { var b = e.target.closest("[data-f]"); if (b) { S.filtro = b.getAttribute("data-f"); ir("citas"); } };
+      $("fFecha").onchange = function () { if (this.value) { S.filtro = "fecha"; S.fecha = this.value; ir("citas"); } };
+    });
+  }
+  function pintarCitas(caja, l, agrupar) {
+    if (!l.length) { caja.innerHTML = '<div class="vacio">No hay citas con este filtro.</div>'; return; }
+    var html = [], ult = "";
+    l.forEach(function (c, i) {
+      if (agrupar && c.fecha !== ult) { html.push('<div class="dia-grupo">' + esc(fecha(c.fecha)) + "</div>"); ult = c.fecha; }
+      var a = [];
+      if (c.estado === "Pendiente") a.push(["confirmar", "✓ Confirmar", "btn-ok"]);
+      if (c.estado === "Confirmada") a.push(["Atendida", "Atendida", "btn-g"], ["No asistió", "No asistió", "btn-g"]);
+      if (c.estado === "Pendiente" || c.estado === "Confirmada") a.push(["cambiar", "Cambiar", "btn-g"], ["cancelar", "Cancelar", "btn-mal"]);
+      else a.push(["Pendiente", "Reabrir", "btn-g"]);
+      if (O.wa(c.celular)) a.push(["wa", "WhatsApp", "btn-wa"]);
+      if (dueno() && (c.estado === "Cancelada" || c.estado === "No asistió")) a.push(["eliminar", "Eliminar", "btn-mal"]);
+      html.push('<div class="cita e-' + esc(c.estado.replace(/\s/g, "")) + '" data-i="' + i + '"><div class="hora">' + esc(c.hora) + "<small>" + esc(c.duracion_min || "") + ' min</small></div><div class="quien"><b>' + esc(c.nombre) + "</b><span>" + esc(c.servicio || "Consulta") + " · " + esc(c.celular) + "</span>" +
+        (c.nota ? "<span>📝 " + esc(c.nota) + "</span>" : "") + (c.motivo ? "<span>Motivo: " + esc(c.motivo) + "</span>" : "") +
+        '<span class="estado ' + esc(c.estado) + '">' + esc(c.estado) + "</span> <span class=\"nota\" style=\"display:inline\">· " + esc(c.origen || "") + '</span></div><div class="acciones">' +
+        a.map(function (x) { return '<button type="button" class="btn btn-peq ' + x[2] + '" data-a="' + esc(x[0]) + '">' + esc(x[1]) + "</button>"; }).join("") + "</div></div>");
+    });
+    caja.innerHTML = html.join("");
+    caja.onclick = function (e) {
+      var b = e.target.closest("[data-a]"); if (!b) return;
+      var c = l[Number(b.closest("[data-i]").getAttribute("data-i"))];
+      accionCita(b.getAttribute("data-a"), c, b);
+    };
+  }
+  function textoWa(tipo, c, motivo) {
+    var n = String(c.nombre || "").split(" ")[0], k = S.conf.consultorio || "el consultorio", f = fecha(c.fecha).toLowerCase() + " a las " + c.hora;
+    if (tipo === "confirmar") return "Hola " + n + ", te confirmamos tu cita en " + k + " el " + f + ". ¡Te esperamos!";
+    if (tipo === "cambiar") return "Hola " + n + ", tu cita en " + k + " quedó para el " + f + ". Si no puedes asistir, avísanos por aquí.";
+    if (tipo === "cancelar") return "Hola " + n + ", tu cita del " + f + " en " + k + " fue cancelada" + (motivo ? " (" + motivo + ")" : "") + ". Escríbenos y te damos otra hora.";
+    return "Hola " + n + ", te escribimos de " + k + " por tu cita del " + f + ".";
+  }
+  function avisarPaciente(tipo, c, motivo, titulo) {
+    var w = O.wa(c.celular, textoWa(tipo, c, motivo));
+    if (!w) return O.aviso(titulo, "ok");
+    ventana(titulo, "<p>¿Quieres avisarle al paciente por WhatsApp?</p><p class=\"nota\">" + esc(textoWa(tipo, c, motivo)) + "</p>", [{ t: "Ahora no" }, { t: "Avisar por WhatsApp", cls: "btn-wa", href: w }]);
+  }
+  function accionCita(a, c, b) {
+    if (a === "wa") { window.open(O.wa(c.celular, textoWa("", c)), "_blank", "noopener"); return; }
+    if (a === "cambiar") return modalCita(c);
+    if (a === "eliminar") return confirmar("¿Mandar la cita de " + c.nombre + " a la papelera?", "Sí, a la papelera", "btn-mal").then(function (si) {
+      if (si) seguro(pedir("eliminarCita", { id: c.id }).then(function (r) { O.aviso(r.ok ? "Cita enviada a la papelera." : r.mensaje, r.ok ? "ok" : "error"); if (r.ok) ir(S.sec); }));
+    });
+    if (a === "cancelar") return pedirTexto("Cancelar la cita de " + c.nombre, "Motivo (opcional)", "").then(function (m) {
+      if (m === null) return;
+      ocupado(b, true, "…");
+      seguro(pedir("estadoCita", { id: c.id, estado: "Cancelada", motivo: m }).then(function (r) {
+        ocupado(b, false); if (!r.ok) return O.aviso(r.mensaje, "error");
+        ir(S.sec); avisarPaciente("cancelar", c, m, "Cita cancelada");
+      }));
+    });
+    var estado = a === "confirmar" ? "Confirmada" : a;
+    ocupado(b, true, "…");
+    seguro(pedir("estadoCita", { id: c.id, estado: estado }).then(function (r) {
+      ocupado(b, false); if (!r.ok) return O.aviso(r.mensaje, "error");
+      ir(S.sec);
+      if (a === "confirmar") avisarPaciente("confirmar", c, "", "Cita confirmada"); else O.aviso("Cita marcada: " + estado + ".", "ok");
+    }));
+  }
+  function modalCita(c) {
+    var nueva = !c; c = c || { fecha: hoy(), hora: "", servicio_id: "", nombre: "", celular: "", correo: "", nota: "" };
+    var cuerpo = '<div class="campo"><label class="et" for="mServ">Servicio</label><select id="mServ"><option value="">Consulta o valoración general</option>' +
+      S.servicios.filter(function (s) { return s.activo !== "no" || s.id === c.servicio_id; }).map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === c.servicio_id ? " selected" : "") + ">" + esc(s.nombre) + " · " + esc(s.duracion_min || 30) + " min</option>"; }).join("") + "</select></div>" +
+      '<div class="fila2"><div class="campo"><label class="et" for="mFecha">Día</label><input type="date" id="mFecha" value="' + esc(c.fecha) + '"></div>' +
+      '<div class="campo"><label class="et" for="mHora">Hora</label><input type="time" id="mHora" step="300" value="' + esc(c.hora) + '"></div></div>' +
+      '<div class="campo"><span class="et">Horas libres de ese día</span><div class="horas-chips" id="mHoras"></div><small>Toca una hora libre o escribe otra arriba.</small></div>' +
+      '<div class="fila2"><div class="campo"><label class="et" for="mNombre">Paciente</label><input id="mNombre" maxlength="100" value="' + esc(c.nombre) + '"></div>' +
+      '<div class="campo"><label class="et" for="mCel">Celular</label><input id="mCel" type="tel" maxlength="20" value="' + esc(c.celular) + '"></div></div>' +
+      '<div class="campo"><label class="et" for="mNota">Nota</label><input id="mNota" maxlength="300" value="' + esc(c.nota) + '"></div>' +
+      (nueva ? '<label class="recordar"><input type="checkbox" id="mConf" checked> Dejarla confirmada</label>' : "");
+    var m = ventana(nueva ? "Nueva cita" : "Cambiar cita de " + c.nombre, cuerpo, [{ t: "Volver" }, { t: nueva ? "Guardar cita" : "Guardar cambio", cls: "btn-p", fn: function (cerrar, b) { guardar(false, cerrar, b); } }]);
+    var v = m.v, q = function (s) { return v.querySelector(s); };
+    function horas() {
+      var caja = q("#mHoras"); if (!q("#mFecha").value) { caja.innerHTML = ""; return; }
+      caja.innerHTML = '<span class="nota">Buscando…</span>';
+      pedir("horas", { fecha: q("#mFecha").value, servicio_id: q("#mServ").value, ignorar: c.id || "" }).then(function (r) {
+        var l = (r.ok && r.datos) || [];
+        caja.innerHTML = l.length ? l.map(function (h) { return '<button type="button" data-h="' + esc(h) + '"' + (h === q("#mHora").value ? ' class="sel"' : "") + ">" + esc(h) + "</button>"; }).join("") : '<span class="nota">Sin horas libres en el horario de ese día (puedes escribir otra hora).</span>';
+      }).catch(function () { caja.innerHTML = ""; });
+    }
+    q("#mHoras").onclick = function (e) { var b = e.target.closest("[data-h]"); if (!b) return; q("#mHora").value = b.getAttribute("data-h"); this.querySelectorAll("button").forEach(function (x) { x.classList.toggle("sel", x === b); }); };
+    q("#mFecha").onchange = horas; q("#mServ").onchange = horas;
+    horas();
+    function guardar(forzar, cerrar, b) {
+      var d = { id: c.id || "", fecha: q("#mFecha").value, hora: q("#mHora").value, servicio_id: q("#mServ").value, nombre: q("#mNombre").value.trim(), celular: q("#mCel").value.trim(), correo: c.correo || "", nota: q("#mNota").value.trim(), forzar: forzar };
+      if (nueva) d.estado = q("#mConf").checked ? "Confirmada" : "Pendiente";
+      if (!d.fecha || !d.hora) return O.aviso("Elige el día y la hora.", "error");
+      if (d.nombre.length < 2) return O.aviso("Escribe el nombre del paciente.", "error");
+      ocupado(b, true);
+      seguro(pedir("guardarCita", d).then(function (r) {
+        ocupado(b, false);
+        if (!r.ok && r.conflicto) return confirmar(r.mensaje, "Guardar de todos modos").then(function (si) { if (si) guardar(true, cerrar, b); });
+        if (!r.ok) return O.aviso(r.mensaje, "error");
+        cerrar(); ir(S.sec === "inicio" ? "inicio" : "citas");
+        var cita = Object.assign({}, c, d);
+        if (r.aviso) O.aviso(r.aviso, "error");
+        if (!nueva && (c.fecha !== d.fecha || c.hora !== d.hora)) avisarPaciente("cambiar", cita, "", "Cita cambiada");
+        else if (nueva && d.estado === "Confirmada") avisarPaciente("confirmar", cita, "", "Cita guardada");
+        else if (!r.aviso) O.aviso("Cita guardada.", "ok");
+      }).catch(function (e) { ocupado(b, false); throw e; }));
+    }
+  }
+
+  /* ================= Listas: servicios, especialidades, promociones, reseñas ================= */
+  function vLista(p) {
+    var def = LISTAS[p];
+    return pedir("lista", { pestana: p }).then(function (r) {
+      if (!r.ok) throw new Error(r.mensaje);
+      var l = r.datos || [];
+      if (p === "Servicios") S.servicios = l;
+      $("sec").innerHTML = '<div class="cabeza"><h2>' + esc(SECCIONES.filter(function (s) { return s[0] === p; })[0][1]) + '</h2><button class="btn btn-p" id="btnNuevo">+ ' + esc(def.nuevo) + "</button></div>" +
+        (def.nota ? '<p class="nota">' + esc(def.nota) + "</p>" : "") +
+        (l.length ? '<div class="items" id="items">' + l.map(function (x, i) {
+          var f = O.url(x.foto_movil || x.foto), titulo = x[def.principal];
+          var det = p === "Servicios" ? (O.precio(x.precio) ? "Desde " + O.precio(x.precio) + " · " : "") + (x.duracion_min || 30) + " min" : p === "Promociones" ? (x.vence ? "Hasta " + x.vence : "Sin fecha de fin") : p === "Resenas" ? "★★★★★".slice(0, Number(x.estrellas) || 5) : "";
+          return '<div class="item' + (x.activo === "no" ? " inactivo" : "") + '" data-i="' + i + '">' + (def.campos.some(function (c) { return c[2] === "foto"; }) ? (f ? '<img src="' + esc(f) + '" alt="" loading="lazy">' : '<img alt="">') : "") +
+            '<div class="cuerpo">' + (x.activo === "no" ? '<span class="marca-oculto">OCULTO EN LA PÁGINA</span>' : "") + "<b>" + esc(titulo) + "</b><p>" + esc(det) + "</p><p>" + esc(String(x.descripcion || x.texto || "").slice(0, 120)) + "</p></div>" +
+            '<div class="pie"><button class="btn btn-peq btn-g" data-a="editar">Editar</button><button class="btn btn-peq btn-g" data-a="ver">' + (x.activo === "no" ? "Mostrar" : "Ocultar") + '</button><button class="btn btn-peq btn-mal" data-a="borrar">Eliminar</button></div></div>';
+        }).join("") + "</div>" : '<div class="vacio">Todavía no hay nada aquí. Toca «' + esc(def.nuevo) + "».</div>");
+      $("btnNuevo").onclick = function () { modalItem(p, null); };
+      var items = $("items");
+      if (items) items.onclick = function (e) {
+        var b = e.target.closest("[data-a]"); if (!b) return;
+        var x = l[Number(b.closest("[data-i]").getAttribute("data-i"))], a = b.getAttribute("data-a");
+        if (a === "editar") return modalItem(p, x);
+        if (a === "ver") { ocupado(b, true, "…"); return seguro(pedir("guardarItem", { pestana: p, datos: { id: x.id, activo: x.activo === "no" ? "sí" : "no", [def.principal]: x[def.principal] } }).then(function (r) { O.aviso(r.ok ? "Listo." : r.mensaje, r.ok ? "ok" : "error"); ir(p); })); }
+        if (a === "borrar") confirmar("¿Mandar «" + x[def.principal] + "» a la papelera? Podrás restaurarlo.", "Sí, a la papelera", "btn-mal").then(function (si) {
+          if (si) seguro(pedir("eliminarItem", { pestana: p, id: x.id }).then(function (r) { O.aviso(r.ok ? "Enviado a la papelera." : r.mensaje, r.ok ? "ok" : "error"); ir(p); }));
+        });
+      };
+    });
+  }
+  function campoFoto(clave, valor, valorMovil, etiqueta) {
+    var u = O.url(valorMovil || valor);
+    return '<div class="campo" data-foto="' + clave + '"><span class="et">' + esc(etiqueta) + '</span><div class="foto-campo"><div class="vista" style="' + (u ? "background-image:url(&quot;" + esc(u) + "&quot;)" : "") + '">' + (u ? "" : "Sin foto") + "</div>" +
+      '<input type="hidden" data-c="' + clave + '" value="' + esc(valor || "") + '"><input type="hidden" data-c="' + clave + '_movil" value="' + esc(valorMovil || "") + '">' +
+      '<label class="btn btn-g btn-peq">📷 Subir foto<input type="file" accept="image/*" hidden></label><button type="button" class="btn btn-mal btn-peq" data-quitar>Quitar</button></div><small>Se comprime sola (WebP) y se crea la versión para celular.</small></div>';
+  }
+  /* Comprime, muestra la vista previa y sube. listo(url, urlMovil) */
+  function subirConVista(file, op, nombre, listo) {
+    O.aviso("Preparando la foto…");
+    window.ODONTO_FOTOS.preparar(file, op).then(function (f) {
+      ventana("Vista previa", '<img class="vista-foto" src="' + f.foto + '" alt="Vista previa"><p class="nota centro">' + esc(f.info) + "</p>", [{ t: "Cancelar" }, { t: "Guardar foto", cls: "btn-p", fn: function (cerrar, b) {
+        ocupado(b, true, "Subiendo…");
+        seguro(pedir("subirFoto", { foto: f.foto, foto_movil: f.foto_movil, nombre: nombre }).then(function (r) {
+          ocupado(b, false); if (!r.ok) return O.aviso(r.mensaje, "error");
+          cerrar(); if (r.aviso) O.aviso(r.aviso, "error"); listo(r.url, r.url_movil);
+        }).catch(function (e) { ocupado(b, false); throw e; }));
+      } }]);
+    }).catch(function (e) { O.aviso(e.message || "No se pudo preparar la foto.", "error"); });
+  }
+  function enlazarFoto(caja, nombre) {
+    caja.querySelectorAll("[data-foto]").forEach(function (cf) {
+      var k = cf.getAttribute("data-foto"), vista = cf.querySelector(".vista"), a = cf.querySelector('[data-c="' + k + '"]'), m = cf.querySelector('[data-c="' + k + '_movil"]');
+      var poner = function (u, um) { a.value = u || ""; m.value = um || ""; var x = O.url(um || u); vista.style.backgroundImage = x ? 'url("' + x + '")' : ""; vista.textContent = x ? "" : "Sin foto"; };
+      cf.querySelector("input[type=file]").onchange = function () { var file = this.files[0]; this.value = ""; if (file) subirConVista(file, { max: 1200, movil: 640 }, nombre(), poner); };
+      cf.querySelector("[data-quitar]").onclick = function () { poner("", ""); };
+    });
+  }
+  function modalItem(p, x) {
+    var def = LISTAS[p], nuevo = !x; x = x || {};
+    var html = def.campos.map(function (c) {
+      var k = c[0], v = x[k] != null && x[k] !== "" ? x[k] : (nuevo ? (c[3] || "") : ""), id = "i_" + k;
+      if (c[2] === "foto") return campoFoto(k, x.foto, x.foto_movil, c[1]);
+      if (c[2] === "si") return '<label class="recordar"><input type="checkbox" data-c="' + k + '"' + (x.activo === "no" ? "" : " checked") + "> " + esc(c[1]) + "</label>";
+      if (c[2] === "area") return '<div class="campo"><label class="et" for="' + id + '">' + esc(c[1]) + '</label><textarea id="' + id + '" data-c="' + k + '" maxlength="600">' + esc(v) + "</textarea></div>";
+      if (c[2] === "estrellas") return '<div class="campo"><label class="et" for="' + id + '">' + esc(c[1]) + '</label><select id="' + id + '" data-c="' + k + '">' + [5, 4, 3, 2, 1].map(function (n) { return '<option value="' + n + '"' + (String(v) === String(n) ? " selected" : "") + ">" + "★★★★★".slice(0, n) + "</option>"; }).join("") + "</select></div>";
+      var t = c[2] === "num" ? 'type="text" inputmode="decimal"' : c[2] === "date" ? 'type="date"' : 'type="text" maxlength="120"';
+      return '<div class="campo"><label class="et" for="' + id + '">' + esc(c[1]) + "</label><input " + t + ' id="' + id + '" data-c="' + k + '" value="' + esc(v) + '"></div>';
+    }).join("");
+    var m = ventana(nuevo ? def.nuevo : "Editar", html, [{ t: "Volver" }, { t: "Guardar", cls: "btn-p", fn: function (cerrar, b) {
+      var d = { id: x.id || "" };
+      m.v.querySelectorAll("[data-c]").forEach(function (el) { d[el.getAttribute("data-c")] = el.type === "checkbox" ? (el.checked ? "sí" : "no") : el.value.trim(); });
+      if (!String(d[def.principal] || "").trim()) return O.aviso("Escribe el " + (def.principal === "titulo" ? "título" : "nombre") + ".", "error");
+      ocupado(b, true);
+      seguro(pedir("guardarItem", { pestana: p, datos: d }).then(function (r) { ocupado(b, false); if (!r.ok) return O.aviso(r.mensaje, "error"); cerrar(); O.aviso("Guardado. Ya se ve en la página.", "ok"); ir(p); }).catch(function (e) { ocupado(b, false); throw e; }));
+    } }]);
+    enlazarFoto(m.v, function () { return (m.v.querySelector('[data-c="' + def.principal + '"]') || {}).value || p; });
+  }
+
+  /* ================= Configuración ================= */
+  function vConfig() {
+    return pedir("config").then(function (r) {
+      if (!r.ok) throw new Error(r.mensaje);
+      var val = {}, desc = {};
+      (r.datos || []).forEach(function (x) { val[x.clave] = String(x.valor || "").replace(/^'/, ""); desc[x.clave] = x.descripcion; });
+      Object.assign(S.conf, val);
+      var et = function (k) { return desc[k] || k; };
+      var campo = function (s) {
+        var p = s.split(":"), k = p[0], t = p[1] || "text", v = val[k] || "", id = "k_" + k, ay = AYUDA[k] ? "<small>" + esc(AYUDA[k]) + "</small>" : "";
+        if (t === "si") return '<label class="recordar"><input type="checkbox" data-k="' + k + '"' + (String(v).toLowerCase() === "no" ? "" : " checked") + "> " + esc(et(k)) + "</label>";
+        if (t === "area") return '<div class="campo"><label class="et" for="' + id + '">' + esc(et(k)) + '</label><textarea id="' + id + '" data-k="' + k + '">' + esc(v) + "</textarea>" + ay + "</div>";
+        return '<div class="campo"><label class="et" for="' + id + '">' + esc(et(k)) + '</label><input id="' + id + '" data-k="' + k + '" ' + (t === "num" ? 'inputmode="numeric"' : "") + ' value="' + esc(v) + '">' + ay + "</div>";
+      };
+      var fotos = FOTOS_CONFIG.map(function (f) {
+        var u = O.url(val[f[0]]);
+        return '<div class="campo" data-cf="' + f[0] + '"><span class="et">' + esc(f[1]) + '</span><div class="foto-campo"><div class="vista" style="' + (u ? "background-image:url(&quot;" + esc(u) + "&quot;)" : "") + '">' + (u ? "" : "Sin imagen") + "</div>" +
+          '<label class="btn btn-g btn-peq">📷 Subir<input type="file" accept="image/*" hidden></label><button type="button" class="btn btn-g btn-peq" data-fab>Original</button><button type="button" class="btn btn-mal btn-peq" data-quitar>Quitar</button></div></div>';
+      }).join("");
+      var colores = '<div class="colores">' + [["color_principal", "Principal"], ["color_claro", "Claro"], ["color_oscuro", "Oscuro"]].map(function (c) {
+        return '<div class="campo"><input type="color" data-k="' + c[0] + '" value="' + esc(/^#[0-9a-f]{6}$/i.test(val[c[0]] || "") ? val[c[0]] : "#0077b6") + '" aria-label="Color ' + c[1] + '"><span>' + c[1] + "</span></div>";
+      }).join("") + "</div>";
+      var horario = O.DIAS.slice(1).map(function (dn, i) {
+        var r2 = O.rangos(val["horario_" + (i + 1)]), a = r2[0] || ["", ""], b = r2[1] || ["", ""];
+        return '<div class="dia-horario" data-d="' + (i + 1) + '"><label><input type="checkbox" data-atiende' + (r2.length ? " checked" : "") + "> " + dn + "</label>" +
+          '<div class="rango"><input type="time" value="' + esc(a[0]) + '" aria-label="' + dn + ' desde"> – <input type="time" value="' + esc(a[1]) + '" aria-label="' + dn + ' hasta"></div>' +
+          '<div class="rango"><input type="time" value="' + esc(b[0]) + '" aria-label="' + dn + ' tarde desde"> – <input type="time" value="' + esc(b[1]) + '" aria-label="' + dn + ' tarde hasta"></div></div>';
+      }).join("");
+      $("sec").innerHTML = '<div class="cabeza"><h2>Configuración</h2></div><p class="nota">Todo lo que cambies aquí se ve en la página del consultorio. No hace falta tocar el código.</p>' +
+        '<div class="tarjeta"><h3>Imágenes</h3><p class="nota">Se comprimen solas antes de subir y se guardan en la carpeta «ODONTOLOGIA · Fotos» de tu Drive. Se guardan al instante.</p>' + fotos + "</div>" +
+        '<div class="tarjeta"><h3>Colores</h3>' + colores + "</div>" +
+        GRUPOS.slice(0, 4).map(function (g) { return '<div class="tarjeta"><h3>' + esc(g[0]) + "</h3>" + g[1].map(campo).join("") + "</div>"; }).join("") +
+        '<div class="tarjeta"><h3>Horario de atención</h3><p class="nota">Marca los días que atiendes. La tarde es opcional.</p>' + horario + "</div>" +
+        GRUPOS.slice(4).map(function (g) { return '<div class="tarjeta"><h3>' + esc(g[0]) + "</h3>" + g[1].map(campo).join("") + "</div>"; }).join("") +
+        '<div class="barra-guardar"><span class="nota" id="sinGuardar"></span><button class="btn btn-p" id="btnGuardarConf">Guardar cambios</button></div>';
+      var sec = $("sec");
+      var leer = function () {
+        var d = {};
+        sec.querySelectorAll("[data-k]").forEach(function (el) { d[el.getAttribute("data-k")] = el.type === "checkbox" ? (el.checked ? "sí" : "no") : el.value.trim(); });
+        sec.querySelectorAll("[data-d]").forEach(function (fila) {
+          var t = fila.querySelectorAll("input[type=time]"), on = fila.querySelector("[data-atiende]").checked, r2 = [];
+          if (on && t[0].value && t[1].value) r2.push(t[0].value + "-" + t[1].value);
+          if (on && t[2].value && t[3].value) r2.push(t[2].value + "-" + t[3].value);
+          d["horario_" + fila.getAttribute("data-d")] = r2.join(", ");
+        });
+        return d;
+      };
+      var inicial = leer();
+      var cambios = function () { var a = leer(), c = {}; Object.keys(a).forEach(function (k) { if (a[k] !== inicial[k]) c[k] = a[k]; }); return c; };
+      sec.addEventListener("input", function () { var n = Object.keys(cambios()).length; $("sinGuardar").textContent = n ? n + " cambio(s) sin guardar" : ""; });
+      sec.addEventListener("change", function () { var n = Object.keys(cambios()).length; $("sinGuardar").textContent = n ? n + " cambio(s) sin guardar" : ""; });
+      $("btnGuardarConf").onclick = function () {
+        var c = cambios(), b = this;
+        if (!Object.keys(c).length) return O.aviso("No hay cambios para guardar.");
+        var mal = [].filter.call(sec.querySelectorAll("[data-d]"), function (fila) {
+          var t = [].map.call(fila.querySelectorAll("input[type=time]"), function (x) { return !!x.value; });
+          return fila.querySelector("[data-atiende]").checked && (!t[0] || !t[1] || t[2] !== t[3]);
+        });
+        if (mal.length) return O.aviso("Revisa el horario del " + O.DIAS[Number(mal[0].getAttribute("data-d"))].toLowerCase() + ": falta la hora de inicio o de fin.", "error");
+        ocupado(b, true);
+        seguro(pedir("guardarConfig", { datos: c }).then(function (r) {
+          ocupado(b, false); if (!r.ok) return O.aviso(r.mensaje, "error");
+          O.aviso("Guardado. La página ya muestra los cambios.", "ok"); ir("config");
+        }).catch(function (e) { ocupado(b, false); throw e; }));
+      };
+      sec.querySelectorAll("[data-cf]").forEach(function (cf) {
+        var k = cf.getAttribute("data-cf"), f = FOTOS_CONFIG.filter(function (x) { return x[0] === k; })[0];
+        var guardarFoto = function (u, um, msj) {
+          var d = {}; d[k] = u; if (f[2].pareja) d[f[2].pareja] = um || "";
+          seguro(pedir("guardarConfig", { datos: d }).then(function (r) {
+            if (!r.ok) return O.aviso(r.mensaje, "error");
+            O.aviso(msj, "ok"); Object.assign(S.conf, d);
+            var v = cf.querySelector(".vista"), x = O.url(um || u); v.style.backgroundImage = x ? 'url("' + x + '")' : ""; v.textContent = x ? "" : "Sin imagen";
+            if (k === "favicon") pintarBarra({});
+          }));
+        };
+        cf.querySelector("input[type=file]").onchange = function () { var file = this.files[0]; this.value = ""; if (file) subirConVista(file, f[2], k, function (u, um) { guardarFoto(u, um, "Imagen guardada. Ya se ve en la página."); }); };
+        cf.querySelector("[data-fab]").onclick = function () { confirmar("¿Volver a la imagen original de la plantilla?").then(function (si) { if (si) guardarFoto(FABRICA[k], f[2].pareja ? FABRICA[f[2].pareja] : "", "Se puso la imagen original."); }); };
+        cf.querySelector("[data-quitar]").onclick = function () { confirmar("¿Quitar esta imagen de la página?", "Quitar", "btn-mal").then(function (si) { if (si) guardarFoto("", "", "Imagen quitada."); }); };
+      });
+    });
+  }
+
+  /* ================= Usuarios ================= */
+  function vUsuarios() {
+    return pedir("usuarios").then(function (r) {
+      if (!r.ok) throw new Error(r.mensaje);
+      var l = r.datos || [];
+      $("sec").innerHTML = '<div class="cabeza"><h2>Usuarios</h2><button class="btn btn-p" id="btnNuevoU">+ Nuevo usuario</button></div>' +
+        '<p class="nota">Dueño: todo el panel. Secretaria: inicio, citas y su clave.</p><div class="tarjeta"><table class="tabla"><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th class="ocultar-cel">Último ingreso</th><th></th></tr></thead><tbody>' +
+        l.map(function (u, i) { return "<tr><td><b>" + esc(u.usuario) + "</b>" + (u.activo === "no" ? ' <span class="marca-oculto">INACTIVO</span>' : "") + "</td><td>" + esc(u.nombre) + "</td><td>" + esc(u.rol) + '</td><td class="ocultar-cel">' + esc(u.ultimo_ingreso || "—") + '</td><td><button class="btn btn-g btn-peq" data-i="' + i + '">Editar</button></td></tr>'; }).join("") + "</tbody></table></div>";
+      $("btnNuevoU").onclick = function () { modalUsuario(null); };
+      $("sec").querySelector("tbody").onclick = function (e) { var b = e.target.closest("[data-i]"); if (b) modalUsuario(l[Number(b.getAttribute("data-i"))]); };
+    });
+  }
+  function modalUsuario(u) {
+    var nuevo = !u; u = u || { usuario: "", nombre: "", rol: "Secretaria", activo: "sí" };
+    var html = '<div class="campo"><label class="et" for="uU">Usuario</label><input id="uU" autocapitalize="none" maxlength="30" value="' + esc(u.usuario) + '"' + (nuevo ? "" : " disabled") + "><small>De 3 a 30 letras o números, sin espacios.</small></div>" +
+      '<div class="campo"><label class="et" for="uN">Nombre</label><input id="uN" maxlength="60" value="' + esc(u.nombre) + '"></div>' +
+      '<div class="campo"><label class="et" for="uR">Rol</label><select id="uR"><option' + (u.rol === "Secretaria" ? " selected" : "") + ">Secretaria</option><option" + (u.rol === "Dueño" ? " selected" : "") + ">Dueño</option></select></div>" +
+      '<div class="campo"><label class="et" for="uC">' + (nuevo ? "Clave" : "Clave nueva (déjala vacía para no cambiarla)") + '</label><input id="uC" type="password" autocomplete="new-password"><small>Mínimo 8 caracteres.</small></div>' +
+      (nuevo ? "" : '<label class="recordar"><input type="checkbox" id="uA"' + (u.activo === "no" ? "" : " checked") + "> Usuario activo (puede ingresar)</label>");
+    var m = ventana(nuevo ? "Nuevo usuario" : "Editar " + u.usuario, html, [{ t: "Volver" }, { t: "Guardar", cls: "btn-p", fn: function (cerrar, b) {
+      var q = function (s) { return m.v.querySelector(s); };
+      var d = { usuario: nuevo ? q("#uU").value.trim().toLowerCase() : u.usuario, nombre: q("#uN").value.trim(), rol: q("#uR").value, clave: q("#uC").value };
+      if (!nuevo) d.activo = q("#uA").checked ? "sí" : "no";
+      if (nuevo && d.clave.length < 8) return O.aviso("La clave debe tener al menos 8 caracteres.", "error");
+      if (!nuevo && d.clave && d.clave.length < 8) return O.aviso("La clave nueva debe tener al menos 8 caracteres.", "error");
+      ocupado(b, true);
+      seguro(pedir("guardarUsuario", d).then(function (r) { ocupado(b, false); if (!r.ok) return O.aviso(r.mensaje, "error"); cerrar(); O.aviso("Usuario guardado.", "ok"); ir("usuarios"); }).catch(function (e) { ocupado(b, false); throw e; }));
+    } }]);
+  }
+  function vCuenta() {
+    $("sec").innerHTML = '<div class="cabeza"><h2>Mi clave</h2></div><div class="tarjeta" style="max-width:460px"><p class="nota">Usuario: <b>' + esc(S.usuario) + "</b> · " + esc(S.rol) + "</p>" +
+      '<div class="campo"><label class="et" for="cA">Clave actual</label><input id="cA" type="password" autocomplete="current-password"></div>' +
+      '<div class="campo"><label class="et" for="cN">Clave nueva</label><input id="cN" type="password" autocomplete="new-password"><small>Mínimo 8 caracteres.</small></div>' +
+      '<div class="campo"><label class="et" for="cR">Repite la clave nueva</label><input id="cR" type="password" autocomplete="new-password"></div><button class="btn btn-p" id="btnClave">Cambiar mi clave</button></div>';
+    $("btnClave").onclick = function () {
+      var a = $("cA").value, n = $("cN").value, b = this;
+      if (n.length < 8) return O.aviso("La clave nueva debe tener al menos 8 caracteres.", "error");
+      if (n !== $("cR").value) return O.aviso("Las dos claves nuevas no son iguales.", "error");
+      ocupado(b, true);
+      seguro(pedir("cambiarClave", { actual: a, nueva: n }).then(function (r) { ocupado(b, false); if (!r.ok) return O.aviso(r.mensaje, "error"); ["cA", "cN", "cR"].forEach(function (x) { $(x).value = ""; }); O.aviso("Clave cambiada.", "ok"); }).catch(function (e) { ocupado(b, false); throw e; }));
+    };
+  }
+
+  /* ================= Papelera y bitácora ================= */
+  function vPapelera() {
+    return pedir("papelera").then(function (r) {
+      if (!r.ok) throw new Error(r.mensaje);
+      var l = r.datos || [], nombres = { Resenas: "Reseña", Servicios: "Servicio", Especialidades: "Especialidad", Promociones: "Promoción", Citas: "Cita" };
+      $("sec").innerHTML = '<div class="cabeza"><h2>Papelera</h2></div><p class="nota">Lo que eliminas queda aquí. Puedes devolverlo a su lugar.</p>' +
+        (l.length ? '<div class="tarjeta"><table class="tabla"><thead><tr><th>Qué</th><th>Detalle</th><th class="ocultar-cel">Cuándo / quién</th><th></th></tr></thead><tbody>' + l.map(function (x, i) {
+          return "<tr><td>" + esc(nombres[x.pestana] || x.pestana) + "</td><td>" + esc(x.resumen) + '</td><td class="ocultar-cel">' + esc(x.fecha) + " · " + esc(x.usuario) + '</td><td><button class="btn btn-g btn-peq" data-i="' + i + '">Restaurar</button></td></tr>';
+        }).join("") + "</tbody></table></div>" : '<div class="vacio">La papelera está vacía.</div>');
+      var tb = $("sec").querySelector("tbody");
+      if (tb) tb.onclick = function (e) { var b = e.target.closest("[data-i]"); if (!b) return; ocupado(b, true, "…"); seguro(pedir("restaurar", { id: l[Number(b.getAttribute("data-i"))].id }).then(function (r) { O.aviso(r.ok ? "Restaurado." : r.mensaje, r.ok ? "ok" : "error"); ir("papelera"); })); };
+    });
+  }
+  function vBitacora() {
+    return pedir("bitacora").then(function (r) {
+      if (!r.ok) throw new Error(r.mensaje);
+      var l = r.datos || [];
+      $("sec").innerHTML = '<div class="cabeza"><h2>Bitácora</h2><input id="bBuscar" placeholder="Buscar…" style="max-width:240px"></div><p class="nota">Registro de ingresos, cambios y avisos de seguridad (últimos 400).</p><div class="tarjeta"><table class="tabla"><thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th class="ocultar-cel">Detalle</th></tr></thead><tbody id="bFilas"></tbody></table></div>';
+      var pintar = function (t) {
+        t = (t || "").toLowerCase();
+        $("bFilas").innerHTML = l.filter(function (x) { return !t || (x.fecha + x.usuario + x.accion + x.detalle).toLowerCase().indexOf(t) >= 0; }).map(function (x) {
+          return "<tr" + (/aviso|error/.test(x.accion) ? ' style="background:#fff8ec"' : "") + "><td>" + esc(x.fecha) + "</td><td>" + esc(x.usuario) + "</td><td>" + esc(x.accion) + '</td><td class="ocultar-cel">' + esc(x.detalle) + "</td></tr>";
+        }).join("");
+      };
+      pintar(""); $("bBuscar").oninput = function () { pintar(this.value); };
+    });
+  }
+
+  inicioAcceso();
+  O.registrarApp();
+})();

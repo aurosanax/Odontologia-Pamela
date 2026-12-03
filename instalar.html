@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Instalar el consultorio</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#023e8a">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="stylesheet" href="css/panel.css?v=1.0.0">
+</head>
+<body>
+<div class="pagina">
+  <h1>Instalar el consultorio</h1>
+  <p class="nota">Revisa la conexión con tu Apps Script, crea las pestañas de la hoja y el usuario dueño. Solo se hace una vez.</p>
+
+  <div class="tarjeta">
+    <h3>1 · Dirección del script</h3>
+    <div class="campo"><label class="et" for="iUrl">Dirección /exec de tu Apps Script «ODONTOLOGIA PAMELA»</label>
+      <input id="iUrl" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="none" spellcheck="false">
+      <small id="urlAyuda">Se toma de js/config.js. Si está vacía, pégala aquí para probarla.</small></div>
+    <button class="btn btn-p" id="btnRevisar" type="button">Comprobar conexión</button>
+  </div>
+
+  <div class="tarjeta">
+    <h3>2 · Diagnóstico</h3>
+    <div id="diagnostico"></div>
+    <div class="resultado" id="resultado"></div>
+  </div>
+
+  <form class="tarjeta oculto" id="formInstalar" autocomplete="off">
+    <h3>3 · Datos del consultorio y usuario dueño</h3>
+    <div class="campo"><label class="et" for="iConsultorio">Nombre del consultorio</label><input id="iConsultorio" maxlength="80" placeholder="Ej.: Odontología Sonrisa Clara"></div>
+    <div class="campo"><label class="et" for="iProfesional">Nombre del profesional</label><input id="iProfesional" maxlength="80" placeholder="Ej.: Dra. Ana Pérez"></div>
+    <div class="fila2">
+      <div class="campo"><label class="et" for="iUsuario">Usuario dueño</label><input id="iUsuario" maxlength="30" autocapitalize="none" spellcheck="false" placeholder="ej. dueno"><small>3 a 30 letras o números, sin espacios.</small></div>
+      <div class="campo"><label class="et" for="iNombre">Tu nombre</label><input id="iNombre" maxlength="60"></div>
+    </div>
+    <div class="fila2">
+      <div class="campo"><label class="et" for="iClave">Clave</label><input id="iClave" type="password" autocomplete="new-password"><small>Mínimo 8 caracteres.</small></div>
+      <div class="campo"><label class="et" for="iClave2">Repite la clave</label><input id="iClave2" type="password" autocomplete="new-password"></div>
+    </div>
+    <button class="btn btn-p btn-ancho" id="btnInstalar" type="submit">Instalar ahora</button>
+  </form>
+
+  <div class="tarjeta oculto" id="listo">
+    <h3>¡Listo!</h3>
+    <p class="nota" id="listoTexto"></p>
+    <a class="btn btn-p" href="panel.html">Ir al panel</a> <a class="btn btn-g" href="index.html">Ver la página</a>
+  </div>
+</div>
+<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+<script src="js/config.js?v=1.0.0"></script>
+<script src="js/comun.js?v=1.0.0"></script>
+<script src="js/instalar.js?v=1.0.0"></script>
+<script src="js/ojo.js?v=1.0.0"></script>
+</body>
+</html>

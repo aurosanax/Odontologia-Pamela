@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generador de paquete · ODONTOLOGIA</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" href="../img/favicon.png">
+<link rel="stylesheet" href="../css/panel.css?v=1.0.0">
+</head>
+<body>
+<div class="pagina">
+  <h1>Generador de paquete</h1>
+  <p class="nota">Arma la copia del consultorio para un dentista nuevo, con la dirección de SU Apps Script. Esta página es solo para ti (vendedor).</p>
+  <form class="tarjeta" id="formPaquete" novalidate>
+    <div class="campo"><label class="et" for="gNombre">1. Nombre del consultorio del cliente</label><input id="gNombre" placeholder="Ej.: Odontología Pérez" maxlength="60"></div>
+    <div class="campo"><label class="et" for="gUrl">2. Dirección /exec del script del cliente</label><input id="gUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <label class="recordar" style="margin-top:8px"><input type="checkbox" id="gSinUrl"> Todavía no la tengo (el cliente la pega después en js/config.js)</label></div>
+    <button class="btn btn-p btn-ancho" id="btnGenerar" type="submit">Generar paquete</button>
+  </form>
+  <div class="tarjeta"><h3>Revisión automática</h3><div id="revision"></div></div>
+  <div class="tarjeta oculto" id="listo">
+    <h3 id="nombreZip"></h3>
+    <p class="nota">Incluye la página completa, <b>servidor/Codigo.gs</b> para pegar en SU Apps Script y <b>LEEME-INSTALACION.txt</b> con los pasos.</p>
+    <p class="nota"><b>Al subir a GitHub: arrastra TAMBIÉN las carpetas</b> (css, js, img, iconos, servidor).</p>
+  </div>
+</div>
+<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+<script src="../js/config.js?v=1.0.0"></script>
+<script src="paquete.js?v=1.0.0"></script>
+<script src="generador.js?v=1.0.0"></script>
+</body>
+</html>
