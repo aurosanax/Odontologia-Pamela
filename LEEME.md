@@ -1,4 +1,4 @@
-# ODONTOLOGIA · Plantilla instalable de consultorio odontológico · v1.0.0
+# ODONTOLOGIA · Plantilla instalable de consultorio odontológico · v1.1.0
 
 Página del consultorio con citas en línea, panel para el consultorio e instalador. Todo se configura desde el panel: no hace falta tocar el código.
 

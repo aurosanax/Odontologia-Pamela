@@ -91,3 +91,15 @@ test('seguridad del panel: cada acción lleva el token; sin innerHTML con datos 
   assert.match(p, /O\.api\(accion, Object\.assign\(\{ token: S\.token \}/);
   assert.ok(!/O\.api\("(?!login|estado|cerrar)/.test(p), 'el panel solo llama sin pedir() a login, estado y cerrar');
 });
+
+test('1.1.0 · generador: dominio propio limpio (sin https, sin barras, sin github.io)', () => {
+  const ctx = { window: {}, TextEncoder, Blob: class {} }; vm.createContext(ctx);
+  vm.runInContext(leer('herramientas/paquete.js'), ctx);
+  const d = ctx.window.PAQUETE.dominio;
+  assert.equal(d('OdontologiaPerez.com'), 'odontologiaperez.com');
+  assert.equal(d('https://www.odontologiaperez.com.ec/'), 'www.odontologiaperez.com.ec');
+  assert.equal(d('usuario.github.io'), '');
+  assert.equal(d('no es un dominio'), '');
+  assert.equal(d(''), '');
+  assert.match(leer('herramientas/generador.js'), /\/CNAME"/);
+});

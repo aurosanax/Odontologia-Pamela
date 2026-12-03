@@ -1,5 +1,5 @@
 /**
- * ODONTOLOGIA · Script del consultorio · v1.0.0
+ * ODONTOLOGIA · Script del consultorio · v1.1.0
  * Proyecto de Apps Script: «ODONTOLOGIA PAMELA» (el nombre del script NO se cambia).
  *
  * CÓMO SE USA
@@ -15,14 +15,14 @@
  * - Si falta una columna, el script la agrega sola al final (no reordena nada).
  * - Claves con SHA-256 + sal, sesión con vencimiento, roles y bitácora.
  */
-var VERSION = "1.0.0";
+var VERSION = "1.1.0";
 var HOJAS = {
   Configuracion: ["clave", "valor", "descripcion"],
   Servicios: ["id", "nombre", "descripcion", "precio", "duracion_min", "foto", "foto_movil", "orden", "activo", "creado"],
   Especialidades: ["id", "nombre", "descripcion", "orden", "activo", "creado"],
   Promociones: ["id", "titulo", "descripcion", "precio", "vence", "foto", "foto_movil", "orden", "activo", "creado"],
   Resenas: ["id", "nombre", "texto", "estrellas", "fecha", "activo", "creado"],
-  Citas: ["id", "creada", "fecha", "hora", "duracion_min", "servicio_id", "servicio", "nombre", "celular", "correo", "nota", "estado", "origen", "motivo", "actualizado", "actualizado_por"],
+  Citas: ["id", "creada", "fecha", "hora", "duracion_min", "servicio_id", "servicio", "nombre", "celular", "correo", "nota", "estado", "origen", "motivo", "actualizado", "actualizado_por", "recordado"],
   Usuarios: ["usuario", "nombre", "rol", "sal", "hash", "activo", "creado", "ultimo_ingreso"],
   Papelera: ["id", "fecha", "usuario", "pestana", "registro_id", "resumen", "datos"],
   Bitacora: ["fecha", "usuario", "accion", "detalle"]
@@ -141,6 +141,8 @@ var ACCIONES = {
   horas: { roles: TODOS, fn: function (d) { return { ok: true, datos: horasLibres(d.fecha, d.servicio_id, d.ignorar || "", true) }; } },
   guardarCita: { roles: TODOS, fn: guardarCita },
   estadoCita: { roles: TODOS, fn: estadoCita },
+  recordatorio: { roles: TODOS, fn: recordatorio },
+  pacientes: { roles: TODOS, fn: pacientes },
   lista: { roles: TODOS, fn: function (d) { return listar(d.pestana); } },
   guardarItem: { roles: DUENO, fn: guardarItem },
   eliminarItem: { roles: DUENO, fn: eliminarItem },
@@ -492,6 +494,8 @@ function resumen(u) {
     hoy: c.filter(function (x) { return x.fecha === h && activas(x); }).length,
     pendientes: c.filter(function (x) { return x.estado === "Pendiente" && x.fecha >= h; }).length,
     semana: c.filter(function (x) { return x.fecha >= h && x.fecha <= en7 && activas(x); }).length,
+    manana: c.filter(function (x) { return x.fecha === sumarDias(h, 1) && activas(x); }).length,
+    manana_sin_recordar: c.filter(function (x) { return x.fecha === sumarDias(h, 1) && activas(x) && !x.recordado; }).length,
     ultima_creada: ultima, ultimas_web: c.filter(function (x) { return x.origen === "Web" && x.creada === ultima; }).map(function (x) { return x.nombre; }),
     consultorio: conf.consultorio || "", whatsapp: conf.whatsapp || "", version: VERSION, avisos: avisos } };
 }
@@ -533,6 +537,37 @@ function estadoCita(d, u) {
   cambiar("Citas", r._fila, { estado: d.estado, motivo: limpio(d.motivo, 200), actualizado: ahora(), actualizado_por: u.usuario });
   bitacora(u.usuario, "cita " + d.estado.toLowerCase(), d.id + (d.motivo ? " · " + d.motivo : ""));
   return { ok: true };
+}
+/* Recordatorio: el panel abre WhatsApp con el mensaje y aquí queda marcado (no se envía nada solo) */
+function recordatorio(d, u) {
+  var r = buscar("Citas", "id", d.id); if (!r) return { ok: false, mensaje: "No encontramos esa cita. Toca Actualizar." };
+  var cuando = ahora();
+  cambiar("Citas", r._fila, { recordado: cuando });
+  bitacora(u.usuario, "recordatorio", d.id + " · " + r.fecha + " " + r.hora + " · " + sinApostrofe(r.nombre));
+  return { ok: true, recordado: cuando };
+}
+/* Pacientes: se arman solos con las citas (mismo celular = mismo paciente). Con d.celular devuelve su historial. */
+function clavePaciente(cel) { var n = String(cel || "").replace(/\D/g, ""); return n.length >= 9 ? n.slice(-9) : ""; }
+function pacientes(d) {
+  var h = hoy(), mapa = {}, lista = [], buscado = clavePaciente(d.celular);
+  filas("Citas").forEach(function (x) {
+    var k = clavePaciente(x.celular); if (!k) return;
+    if (buscado && k !== buscado) return;
+    var p = mapa[k];
+    if (!p) { p = mapa[k] = { clave: k, nombre: "", celular: "", correo: "", total: 0, atendidas: 0, no_asistio: 0, canceladas: 0, ultima: "", proxima: "", _ref: "", historial: [] }; lista.push(p); }
+    var ref = x.fecha + " " + x.hora;
+    if (ref >= p._ref) { p._ref = ref; p.nombre = sinApostrofe(x.nombre); p.celular = sinApostrofe(x.celular); }
+    if (x.correo && !p.correo) p.correo = sinApostrofe(x.correo);
+    p.total++;
+    if (x.estado === "Atendida") { p.atendidas++; if (x.fecha > p.ultima) p.ultima = x.fecha; }
+    if (x.estado === "No asistió") p.no_asistio++;
+    if (x.estado === "Cancelada") p.canceladas++;
+    if (x.fecha >= h && (x.estado === "Pendiente" || x.estado === "Confirmada") && (!p.proxima || ref < p.proxima)) p.proxima = ref;
+    if (buscado) { var o = limpiarObj(x); Object.keys(o).forEach(function (kk) { o[kk] = sinApostrofe(o[kk]); }); p.historial.push(o); }
+  });
+  lista.forEach(function (p) { delete p._ref; if (!buscado) delete p.historial; else p.historial.sort(function (a, b) { return (b.fecha + b.hora).localeCompare(a.fecha + a.hora); }); });
+  lista.sort(function (a, b) { return a.nombre.localeCompare(b.nombre, "es"); });
+  return { ok: true, datos: lista };
 }
 function listar(p) {
   if (!EDITABLES[p]) return { ok: false, mensaje: "Lista no válida." };

@@ -1,4 +1,4 @@
-/* ODONTOLOGIA (tomado de IASYN) · generador de paquete por cliente · v1.0.2 */
+/* ODONTOLOGIA (tomado de IASYN) · generador de paquete por cliente · v1.1.0 */
 (function (g) {
   "use strict";
   var TABLA = (function () { var t = [], c, n, k; for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -26,5 +26,10 @@
     return t;
   }
   function slug(t) { return String(t || "cliente").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "cliente"; }
-  g.PAQUETE = { zip: zip, crc32: crc32, cambiarConfig: cambiarConfig, RE_EXEC: RE_EXEC, slug: slug };
+  /* Dominio propio (como en IASYN 2): limpia lo que pegue el vendedor y devuelve "dominio.com" o "" si no es válido */
+  function dominio(t) {
+    t = String(t || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+    return /^(?=.{4,100}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(t) && !/(^|\.)github\.io$/.test(t) ? t : "";
+  }
+  g.PAQUETE = { zip: zip, crc32: crc32, cambiarConfig: cambiarConfig, RE_EXEC: RE_EXEC, slug: slug, dominio: dominio };
 })(window);

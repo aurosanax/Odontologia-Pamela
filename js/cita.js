@@ -1,4 +1,4 @@
-/* ODONTOLOGIA · agendar cita (días y horas libres desde el script) · v1.0.0 */
+/* ODONTOLOGIA · agendar cita (días y horas libres desde el script) · v1.1.0 */
 (function () {
   "use strict";
   var O = window.ODONTO, esc = O.esc;
@@ -55,6 +55,19 @@
         : '<p class="vacio">No quedan horas libres este día. Prueba con otro día.</p>';
     }).catch(function () { if (yo === S.pedido) caja.innerHTML = '<p class="vacio">No pudimos cargar las horas. Revisa tu conexión y toca el día otra vez.</p>'; });
   }
+  /* Agregar la cita al calendario del celular (Google Calendar o archivo .ics para iPhone/Outlook) */
+  function calendario(c, serv, id) {
+    var dur = Number(serv && serv.duracion_min) || Number(c.cita_minutos) || 30, ini = S.fecha.replace(/-/g, "") + "T" + S.hora.replace(":", "") + "00";
+    var m = Number(S.hora.slice(0, 2)) * 60 + Number(S.hora.slice(3)) + dur, fin = S.fecha.replace(/-/g, "") + "T" + ("0" + Math.floor(m / 60)).slice(-2) + ("0" + (m % 60)).slice(-2) + "00";
+    var titulo = "Cita odontológica · " + (c.consultorio || "Consultorio"), lugar = [c.direccion, c.ciudad].filter(Boolean).join(", ");
+    var det = (serv ? serv.nombre : "Consulta o valoración general") + " · Código " + id, tz = c.zona_horaria || "America/Guayaquil";
+    var g = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(titulo) + "&dates=" + ini + "/" + fin + "&ctz=" + encodeURIComponent(tz) + "&details=" + encodeURIComponent(det) + (lugar ? "&location=" + encodeURIComponent(lugar) : "");
+    var limpia = function (t) { return String(t).replace(/[\\;,]/g, function (x) { return "\\" + x; }).replace(/\n/g, " "); };
+    var ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ODONTOLOGIA//Cita//ES", "BEGIN:VEVENT", "UID:" + id + "@odontologia", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
+      "DTSTART;TZID=" + tz + ":" + ini, "DTEND;TZID=" + tz + ":" + fin, "SUMMARY:" + limpia(titulo), "DESCRIPTION:" + limpia(det), lugar ? "LOCATION:" + limpia(lugar) : "",
+      "BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", "DESCRIPTION:" + limpia(titulo), "END:VALARM", "END:VEVENT", "END:VCALENDAR"].filter(Boolean).join("\r\n");
+    return { google: g, ics: "data:text/calendar;charset=utf-8," + encodeURIComponent(ics) };
+  }
   function resumen() {
     var r = $("cResumen"), s = S.D && S.D.servicios.filter(function (x) { return x.id === S.servicio; })[0];
     if (!S.fecha || !S.hora) { r.classList.add("oculto"); return; }
@@ -90,11 +103,12 @@
       if (!r || !r.ok) { O.aviso((r && r.mensaje) || "No se pudo agendar. Inténtalo otra vez.", "error"); if (r && r.ocupada) horas(); return; }
       S.listo = true;
       var c = S.D.config, txt = "Hola, soy " + nombre + ". Agendé una cita para el " + O.fechaLarga(S.fecha).toLowerCase() + " a las " + S.hora + " (" + (serv ? serv.nombre : "consulta") + "). Código: " + r.id + ".";
-      var w = O.wa(c.whatsapp, txt);
+      var w = O.wa(c.whatsapp, txt), cal = calendario(c, serv, r.id);
       $("formCita").classList.add("oculto");
       $("listo").innerHTML = '<div class="gran">✅</div><h2 style="color:var(--oscuro);margin:6px 0">¡Solicitud enviada!</h2><p>' + esc(c.cita_texto_confirmada || "") + '</p><div class="resumen-cita">📅 <b>' + esc(O.fechaLarga(S.fecha)) + "</b> a las <b>" + esc(S.hora) +
         "</b><br>🦷 " + esc(serv ? serv.nombre : "Consulta o valoración general") + "<br>Código: <b>" + esc(r.id) + '</b></div><div class="botones" style="justify-content:center">' +
-        (w ? '<a class="boton b-wa" href="' + esc(w) + '" target="_blank" rel="noopener">Avisar por WhatsApp</a>' : "") + '<a class="boton b-claro" href="index.html">Volver al inicio</a></div>';
+        (w ? '<a class="boton b-wa" href="' + esc(w) + '" target="_blank" rel="noopener">Avisar por WhatsApp</a>' : "") + '<a class="boton b-claro" href="index.html">Volver al inicio</a></div>' +
+        '<p style="margin-top:14px"><b>📅 Guárdala en tu calendario:</b></p><div class="botones" style="justify-content:center"><a class="boton b-claro" id="calGoogle" href="' + esc(cal.google) + '" target="_blank" rel="noopener">Google Calendar</a><a class="boton b-claro" id="calIcs" href="' + esc(cal.ics) + '" download="cita-' + esc(r.id) + '.ics">iPhone / Outlook</a></div>';
       $("listo").classList.remove("oculto"); window.scrollTo({ top: 0, behavior: "smooth" });
     }).catch(function () { b.disabled = false; b.textContent = "Agendar mi cita"; O.aviso("Sin conexión por ahora. Inténtalo otra vez.", "error"); });
   });

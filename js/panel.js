@@ -1,13 +1,13 @@
-/* ODONTOLOGIA · panel del consultorio · v1.0.0
+/* ODONTOLOGIA · panel del consultorio · v1.1.0
    Cada acción viaja con el token de sesión; el script revisa sesión y rol en cada una. */
 (function () {
   "use strict";
   var O = window.ODONTO, esc = O.esc;
   var $ = function (id) { return document.getElementById(id); };
-  var S = { token: "", usuario: "", nombre: "", rol: "", sec: "inicio", ultima: null, servicios: [], conf: {}, filtro: "hoy", fecha: "", reloj: 0 };
+  var S = { token: "", usuario: "", nombre: "", rol: "", sec: "inicio", ultima: null, servicios: [], conf: {}, filtro: "hoy", fecha: "", reloj: 0, buscar: "" };
   var CLAVE = "odonto_sesion";
   var SECCIONES = [
-    ["inicio", "Inicio", 1], ["citas", "Citas", 1], ["Servicios", "Servicios", 0], ["Especialidades", "Especialidades", 0], ["Promociones", "Promociones", 0],
+    ["inicio", "Inicio", 1], ["citas", "Citas", 1], ["pacientes", "Pacientes", 1], ["Servicios", "Servicios", 0], ["Especialidades", "Especialidades", 0], ["Promociones", "Promociones", 0],
     ["Resenas", "Reseñas", 0], ["config", "Configuración", 0], ["usuarios", "Usuarios", 0], ["papelera", "Papelera", 0], ["bitacora", "Bitácora", 0], ["cuenta", "Mi clave", 1]
   ];
   var LISTAS = {
@@ -164,7 +164,7 @@
     document.querySelectorAll("#pestanas button").forEach(function (b) { b.classList.toggle("activa", b.getAttribute("data-s") === sec); });
     if (sec === "citas") { var g = $("globoCitas"); if (g) g.classList.add("oculto"); }
     $("sec").innerHTML = '<div class="cargando">Cargando…</div>';
-    var f = { inicio: vInicio, citas: vCitas, config: vConfig, usuarios: vUsuarios, papelera: vPapelera, bitacora: vBitacora, cuenta: vCuenta }[sec] || function () { return vLista(sec); };
+    var f = { inicio: vInicio, citas: vCitas, pacientes: vPacientes, config: vConfig, usuarios: vUsuarios, papelera: vPapelera, bitacora: vBitacora, cuenta: vCuenta }[sec] || function () { return vLista(sec); };
     seguro(Promise.resolve().then(f));
     window.scrollTo(0, 0);
   }
@@ -173,15 +173,20 @@
   var instalarApp = null;
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); instalarApp = e; var b = $("btnApp"); if (b) b.classList.remove("oculto"); });
   function vInicio() {
-    return Promise.all([pedir("resumen"), pedir("citas", { desde: hoy(), hasta: hoy() })]).then(function (x) {
+    var man = O.sumarDias(hoy(), 1);
+    return Promise.all([pedir("resumen"), pedir("citas", { desde: hoy(), hasta: hoy() }), pedir("citas", { desde: man, hasta: man })]).then(function (x) {
       var r = x[0].datos || {}, citas = (x[1].datos || []).filter(function (c) { return c.estado !== "Cancelada"; });
+      var manana = (x[2].datos || []).filter(function (c) { return c.estado === "Pendiente" || c.estado === "Confirmada"; });
+      var faltan = manana.filter(function (c) { return !c.recordado; }).length;
       pintarBarra(r);
       $("sec").innerHTML = '<div class="cabeza"><h2>Hola, ' + esc(S.nombre) + '</h2><button class="btn btn-p" id="btnNueva">+ Nueva cita</button><button class="btn btn-g oculto" id="btnApp">Instalar como app</button></div>' +
         '<div class="cifras"><div class="cifra"><b>' + (r.hoy || 0) + '</b><span>Citas de hoy</span></div><div class="cifra"><b>' + (r.pendientes || 0) + '</b><span>Por confirmar</span></div><div class="cifra"><b>' + (r.semana || 0) + "</b><span>Próximos 7 días</span></div></div>" +
         (r.avisos && r.avisos.length ? '<div class="tarjeta"><h3>Para revisar</h3><ul class="avisos-lista">' + r.avisos.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("") + "</ul></div>" : "") +
         '<div class="tarjeta"><h3>Hoy · ' + esc(fecha(hoy())) + "</h3>" + (citas.length ? '<div id="listaHoy"></div>' : '<p class="nota">No hay citas para hoy.</p>') + "</div>" +
+        (manana.length ? '<div class="tarjeta"><h3>🔔 Recordar citas de mañana · ' + esc(fecha(man)) + '</h3><p class="nota">' + (faltan ? (faltan === 1 ? "Falta 1" : "Faltan " + faltan) + " por recordar. Toca «Recordar»: se abre WhatsApp con el mensaje listo y queda anotado." : "✓ Ya recordaste todas las citas de mañana.") + '</p><div id="listaManana"></div></div>' : "") +
         '<p class="nota centro">Versión ' + esc(r.version || "") + " · los datos se guardan en tu hoja de Google.</p>";
       if (citas.length) pintarCitas($("listaHoy"), citas, false);
+      if (manana.length) pintarCitas($("listaManana"), manana, false);
       $("btnNueva").onclick = function () { modalCita(null); };
       if (instalarApp) $("btnApp").classList.remove("oculto");
       $("btnApp").onclick = function () { if (instalarApp) { instalarApp.prompt(); instalarApp = null; $("btnApp").classList.add("oculto"); } };
@@ -200,10 +205,22 @@
       if (!r.ok) throw new Error(r.mensaje);
       var l = r.datos || []; if (S.filtro === "pasadas") l.reverse();
       var chips = [["hoy", "Hoy"], ["proximas", "Próximas"], ["pendientes", "Por confirmar"], ["pasadas", "Pasadas"], ["todas", "Todas"]];
-      $("sec").innerHTML = '<div class="cabeza"><h2>Citas</h2><button class="btn btn-g btn-peq" id="btnAct">↻ Actualizar</button><button class="btn btn-p" id="btnNueva">+ Nueva cita</button></div>' +
+      $("sec").innerHTML = '<div class="cabeza"><h2>Citas</h2><button class="btn btn-g btn-peq" id="btnAct">↻ Actualizar</button>' + (dueno() ? '<button class="btn btn-g btn-peq" id="btnCsv">⬇ Descargar (Excel)</button>' : "") + '<button class="btn btn-p" id="btnNueva">+ Nueva cita</button></div>' +
         '<div class="filtros">' + chips.map(function (c) { return '<button type="button" class="chip' + (S.filtro === c[0] ? " sel" : "") + '" data-f="' + c[0] + '">' + c[1] + "</button>"; }).join("") +
-        '<input type="date" id="fFecha" value="' + esc(S.filtro === "fecha" ? S.fecha : "") + '" aria-label="Ver un día"></div><div id="listaCitas"></div>';
-      pintarCitas($("listaCitas"), l, true);
+        '<input type="date" id="fFecha" value="' + esc(S.filtro === "fecha" ? S.fecha : "") + '" aria-label="Ver un día"><input id="cBuscar" class="buscar" placeholder="Buscar paciente o celular…" value="' + esc(S.buscar) + '" aria-label="Buscar"></div><div id="listaCitas"></div>';
+      var filtrar = function () {
+        var t = S.buscar.toLowerCase().trim(), n = O.soloNum(t);
+        return l.filter(function (c) { return !t || String(c.nombre).toLowerCase().indexOf(t) >= 0 || (n.length >= 3 && O.soloNum(c.celular).indexOf(n) >= 0) || String(c.id).toLowerCase() === t; });
+      };
+      pintarCitas($("listaCitas"), filtrar(), true);
+      $("cBuscar").oninput = function () { S.buscar = this.value; pintarCitas($("listaCitas"), filtrar(), true); };
+      if ($("btnCsv")) $("btnCsv").onclick = function () {
+        var f = filtrar(); if (!f.length) return O.aviso("No hay citas para descargar con este filtro.", "error");
+        descargarCsv("citas-" + hoy() + ".csv", [["Fecha", "Hora", "Minutos", "Paciente", "Celular", "Correo", "Servicio", "Estado", "Origen", "Nota", "Motivo", "Recordada", "Código"]].concat(f.map(function (c) {
+          return [c.fecha, c.hora, c.duracion_min, c.nombre, c.celular, c.correo, c.servicio, c.estado, c.origen, c.nota, c.motivo, c.recordado, c.id];
+        })));
+        O.aviso("Descargadas " + f.length + " citas.", "ok");
+      };
       $("btnNueva").onclick = function () { modalCita(null); };
       $("btnAct").onclick = function () { ir("citas"); };
       $("sec").querySelector(".filtros").onclick = function (e) { var b = e.target.closest("[data-f]"); if (b) { S.filtro = b.getAttribute("data-f"); ir("citas"); } };
@@ -220,6 +237,7 @@
       if (c.estado === "Confirmada") a.push(["Atendida", "Atendida", "btn-g"], ["No asistió", "No asistió", "btn-g"]);
       if (c.estado === "Pendiente" || c.estado === "Confirmada") a.push(["cambiar", "Cambiar", "btn-g"], ["cancelar", "Cancelar", "btn-mal"]);
       else a.push(["Pendiente", "Reabrir", "btn-g"]);
+      if (O.wa(c.celular) && (c.estado === "Pendiente" || c.estado === "Confirmada") && c.fecha > hoy()) a.push(["recordar", c.recordado ? "✓ Recordada" : "🔔 Recordar", c.recordado ? "btn-g" : "btn-wa"]);
       if (O.wa(c.celular)) a.push(["wa", "WhatsApp", "btn-wa"]);
       if (dueno() && (c.estado === "Cancelada" || c.estado === "No asistió")) a.push(["eliminar", "Eliminar", "btn-mal"]);
       html.push('<div class="cita e-' + esc(c.estado.replace(/\s/g, "")) + '" data-i="' + i + '"><div class="hora">' + esc(c.hora) + "<small>" + esc(c.duracion_min || "") + ' min</small></div><div class="quien"><b>' + esc(c.nombre) + "</b><span>" + esc(c.servicio || "Consulta") + " · " + esc(c.celular) + "</span>" +
@@ -238,6 +256,7 @@
     var n = String(c.nombre || "").split(" ")[0], k = S.conf.consultorio || "el consultorio", f = fecha(c.fecha).toLowerCase() + " a las " + c.hora;
     if (tipo === "confirmar") return "Hola " + n + ", te confirmamos tu cita en " + k + " el " + f + ". ¡Te esperamos!";
     if (tipo === "cambiar") return "Hola " + n + ", tu cita en " + k + " quedó para el " + f + ". Si no puedes asistir, avísanos por aquí.";
+    if (tipo === "recordar") return "Hola " + n + ", te recordamos tu cita en " + k + " " + (c.fecha === O.sumarDias(hoy(), 1) ? "mañana, " : "el ") + f + ". Si no puedes asistir, avísanos por aquí para darte otra hora. ¡Te esperamos!";
     if (tipo === "cancelar") return "Hola " + n + ", tu cita del " + f + " en " + k + " fue cancelada" + (motivo ? " (" + motivo + ")" : "") + ". Escríbenos y te damos otra hora.";
     return "Hola " + n + ", te escribimos de " + k + " por tu cita del " + f + ".";
   }
@@ -248,6 +267,11 @@
   }
   function accionCita(a, c, b) {
     if (a === "wa") { window.open(O.wa(c.celular, textoWa("", c)), "_blank", "noopener"); return; }
+    if (a === "recordar") {
+      window.open(O.wa(c.celular, textoWa("recordar", c)), "_blank", "noopener"); // se abre en el mismo toque (el celular no lo bloquea)
+      ocupado(b, true, "…");
+      return seguro(pedir("recordatorio", { id: c.id }).then(function (r) { ocupado(b, false); if (!r.ok) return O.aviso(r.mensaje, "error"); c.recordado = r.recordado; b.textContent = "✓ Recordada"; b.className = "btn btn-peq btn-g"; O.aviso("Recordatorio anotado.", "ok"); }));
+    }
     if (a === "cambiar") return modalCita(c);
     if (a === "eliminar") return confirmar("¿Mandar la cita de " + c.nombre + " a la papelera?", "Sí, a la papelera", "btn-mal").then(function (si) {
       if (si) seguro(pedir("eliminarCita", { id: c.id }).then(function (r) { O.aviso(r.ok ? "Cita enviada a la papelera." : r.mensaje, r.ok ? "ok" : "error"); if (r.ok) ir(S.sec); }));
@@ -268,8 +292,8 @@
       if (a === "confirmar") avisarPaciente("confirmar", c, "", "Cita confirmada"); else O.aviso("Cita marcada: " + estado + ".", "ok");
     }));
   }
-  function modalCita(c) {
-    var nueva = !c; c = c || { fecha: hoy(), hora: "", servicio_id: "", nombre: "", celular: "", correo: "", nota: "" };
+  function modalCita(c, pre) {
+    var nueva = !c; c = c || Object.assign({ fecha: hoy(), hora: "", servicio_id: "", nombre: "", celular: "", correo: "", nota: "" }, pre || {});
     var cuerpo = '<div class="campo"><label class="et" for="mServ">Servicio</label><select id="mServ"><option value="">Consulta o valoración general</option>' +
       S.servicios.filter(function (s) { return s.activo !== "no" || s.id === c.servicio_id; }).map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === c.servicio_id ? " selected" : "") + ">" + esc(s.nombre) + " · " + esc(s.duracion_min || 30) + " min</option>"; }).join("") + "</select></div>" +
       '<div class="fila2"><div class="campo"><label class="et" for="mFecha">Día</label><input type="date" id="mFecha" value="' + esc(c.fecha) + '"></div>' +
@@ -302,7 +326,7 @@
         ocupado(b, false);
         if (!r.ok && r.conflicto) return confirmar(r.mensaje, "Guardar de todos modos").then(function (si) { if (si) guardar(true, cerrar, b); });
         if (!r.ok) return O.aviso(r.mensaje, "error");
-        cerrar(); ir(S.sec === "inicio" ? "inicio" : "citas");
+        cerrar(); ir(S.sec === "inicio" || S.sec === "pacientes" ? S.sec : "citas");
         var cita = Object.assign({}, c, d);
         if (r.aviso) O.aviso(r.aviso, "error");
         if (!nueva && (c.fecha !== d.fecha || c.hora !== d.hora)) avisarPaciente("cambiar", cita, "", "Cita cambiada");
@@ -310,6 +334,63 @@
         else if (!r.aviso) O.aviso("Cita guardada.", "ok");
       }).catch(function (e) { ocupado(b, false); throw e; }));
     }
+  }
+
+  /* ================= Pacientes (se arman solos con las citas) ================= */
+  function vPacientes() {
+    return pedir("pacientes").then(function (r) {
+      if (!r.ok) throw new Error(r.mensaje);
+      var l = r.datos || [];
+      $("sec").innerHTML = '<div class="cabeza"><h2>Pacientes</h2>' + (dueno() && l.length ? '<button class="btn btn-g btn-peq" id="btnCsvP">⬇ Descargar (Excel)</button>' : "") + '<button class="btn btn-p" id="btnNueva">+ Nueva cita</button></div>' +
+        '<p class="nota">Se arman solos con las citas: el mismo celular es el mismo paciente. Toca uno para ver su historial.</p>' +
+        '<div class="filtros"><input id="pBuscar" class="buscar" placeholder="Buscar por nombre o celular…" aria-label="Buscar paciente"><span class="nota" id="pCuenta"></span></div><div id="pLista"></div>';
+      var vista = [];
+      var pintar = function (t) {
+        t = String(t || "").toLowerCase().trim(); var n = O.soloNum(t);
+        vista = l.filter(function (p) { return !t || p.nombre.toLowerCase().indexOf(t) >= 0 || (n.length >= 3 && O.soloNum(p.celular).indexOf(n) >= 0); });
+        $("pCuenta").textContent = vista.length + " de " + l.length;
+        $("pLista").innerHTML = vista.length ? vista.map(function (p, i) {
+          return '<div class="cita paciente" data-i="' + i + '"><div class="hora">' + esc(p.total) + '<small>cita' + (p.total === 1 ? "" : "s") + '</small></div><div class="quien"><b>' + esc(p.nombre) + "</b><span>" + esc(p.celular) + (p.correo ? " · " + esc(p.correo) : "") + "</span>" +
+            "<span>" + (p.proxima ? "📅 Próxima: " + esc(fecha(p.proxima.slice(0, 10))) + " " + esc(p.proxima.slice(11)) : "Sin cita próxima") + (p.ultima ? " · Última atendida: " + esc(fecha(p.ultima)) : "") + "</span>" +
+            (p.no_asistio ? '<span class="estado No asistió">No asistió ' + esc(p.no_asistio) + "</span>" : "") + '</div><div class="acciones"><button type="button" class="btn btn-peq btn-g" data-a="ver">Historial</button>' +
+            (O.wa(p.celular) ? '<button type="button" class="btn btn-peq btn-wa" data-a="wa">WhatsApp</button>' : "") + '<button type="button" class="btn btn-peq btn-p" data-a="cita">+ Cita</button></div></div>';
+        }).join("") : '<div class="vacio">' + (l.length ? "Nadie coincide con la búsqueda." : "Todavía no hay pacientes. Aparecen solos cuando se agenda la primera cita.") + "</div>";
+      };
+      pintar("");
+      $("pBuscar").oninput = function () { pintar(this.value); };
+      $("btnNueva").onclick = function () { modalCita(null); };
+      if ($("btnCsvP")) $("btnCsvP").onclick = function () {
+        descargarCsv("pacientes-" + hoy() + ".csv", [["Paciente", "Celular", "Correo", "Citas", "Atendidas", "No asistió", "Canceladas", "Última atendida", "Próxima cita"]].concat(vista.map(function (p) {
+          return [p.nombre, p.celular, p.correo, p.total, p.atendidas, p.no_asistio, p.canceladas, p.ultima, p.proxima];
+        })));
+        O.aviso("Descargados " + vista.length + " pacientes.", "ok");
+      };
+      $("pLista").onclick = function (e) {
+        var b = e.target.closest("[data-a]"), fila = e.target.closest("[data-i]"); if (!fila) return;
+        var p = vista[Number(fila.getAttribute("data-i"))], a = b ? b.getAttribute("data-a") : "ver";
+        if (a === "wa") return window.open(O.wa(p.celular, "Hola " + p.nombre.split(" ")[0] + ", te escribimos de " + (S.conf.consultorio || "el consultorio") + "."), "_blank", "noopener");
+        if (a === "cita") return modalCita(null, { nombre: p.nombre, celular: p.celular, correo: p.correo });
+        historial(p);
+      };
+    });
+  }
+  function historial(p) {
+    var m = ventana("Historial de " + p.nombre, '<div class="cargando">Cargando…</div>', [{ t: "Cerrar" }, { t: "+ Nueva cita", cls: "btn-p", fn: function (c) { c(); modalCita(null, { nombre: p.nombre, celular: p.celular, correo: p.correo }); } }]);
+    seguro(pedir("pacientes", { celular: p.celular }).then(function (r) {
+      var x = (r.ok && r.datos && r.datos[0]) || null, cuerpo = m.v.querySelector(".v-cuerpo");
+      if (!x) { cuerpo.innerHTML = '<p class="nota">No encontramos citas de este paciente.</p>'; return; }
+      cuerpo.innerHTML = '<p class="nota">' + esc(x.celular) + (x.correo ? " · " + esc(x.correo) : "") + " · " + esc(x.total) + (x.total === 1 ? " cita · " : " citas · ") + esc(x.atendidas) + (x.atendidas === 1 ? " atendida" : " atendidas") + (x.no_asistio ? " · " + esc(x.no_asistio) + " no asistió" : "") + "</p>" +
+        '<table class="tabla"><thead><tr><th>Día</th><th>Servicio</th><th>Estado</th></tr></thead><tbody>' + x.historial.map(function (c) {
+          return "<tr><td>" + esc(c.fecha) + " " + esc(c.hora) + "</td><td>" + esc(c.servicio || "Consulta") + (c.nota ? "<br><small>📝 " + esc(c.nota) + "</small>" : "") + '</td><td><span class="estado ' + esc(c.estado) + '">' + esc(c.estado) + "</span></td></tr>";
+        }).join("") + "</tbody></table>";
+    }));
+  }
+  /* Descargar como Excel (CSV con punto y coma; textos protegidos contra fórmulas) */
+  function descargarCsv(nombre, filas) {
+    var celda = function (v) { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[";\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var txt = "\ufeff" + filas.map(function (f) { return f.map(celda).join(";"); }).join("\r\n");
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" })); a.download = nombre;
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
   }
 
   /* ================= Listas: servicios, especialidades, promociones, reseñas ================= */

@@ -25,7 +25,10 @@ function moverColumnas(s, nombre, orden) { // reordena columnas por nombre y agr
 test('sintaxis del script y versión', () => {
   const codigo = fs.readFileSync(path.join(RAIZ, 'servidor/Codigo.gs'), 'utf8');
   new vm.Script(codigo);
-  assert.match(codigo, /var VERSION = "1\.0\.0"/);
+  const v = (fs.readFileSync(path.join(RAIZ, 'js/config.js'), 'utf8').match(/VERSION: "([\d.]+)"/) || [])[1];
+  assert.equal(v, '1.1.0');
+  assert.match(codigo, new RegExp('var VERSION = "' + v.replace(/\./g, '\\.') + '"'), 'pantalla y script con la misma versión');
+  assert.match(fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8'), new RegExp('odonto-' + v.replace(/\./g, '\\.')), 'caché con la misma versión');
   assert.match(codigo, /ODONTOLOGIA PAMELA/);
 });
 
@@ -310,4 +313,58 @@ test('la hoja crece sola: más de 1000 filas en la bitácora sin errores', () =>
   assert.ok(s.tabla('Bitacora').length > 1000);
   assert.equal(s.p('guardarConfig', { datos: { telefono: 'final' } }).ok, true);
   assert.ok(s.libro.getSheetByName('Bitacora').getMaxRows() >= 1500);
+});
+
+/* ======================= 1.1.0 ======================= */
+test('1.1.0 · actualizar sobre una hoja 1.0.0: la columna «recordado» se agrega sola al final, sin mover nada', () => {
+  const s = instalado();
+  const viejas = s.titulos('Citas').filter(c => c !== 'recordado'); // así quedó la hoja instalada con 1.0.0
+  s.post({ accion: 'crearCita', fecha: '2026-12-08', hora: '09:00', nombre: 'Paciente Prueba Uno', celular: '0990000001' });
+  moverColumnas(s, 'Citas', viejas);
+  const c = s.p('guardarCita', { fecha: '2026-12-08', hora: '10:00', nombre: 'Paciente Prueba Dos', celular: '0990000002' });
+  assert.equal(c.ok, true);
+  assert.deepEqual(s.titulos('Citas').slice(0, viejas.length), viejas);
+  assert.equal(s.titulos('Citas').slice(-1)[0], 'recordado');
+  assert.equal(s.p('citas', {}).datos.length, 2, 'las citas viejas siguen ahí');
+});
+
+test('1.1.0 · recordatorio de mañana: queda anotado, cuenta en el resumen, la secretaria puede y queda en bitácora', () => {
+  const s = instalado();
+  const a = s.p('guardarCita', { fecha: '2026-12-08', hora: '09:00', nombre: 'Paciente Prueba Uno', celular: '0990000001', estado: 'Confirmada' });
+  const b = s.p('guardarCita', { fecha: '2026-12-08', hora: '11:00', nombre: 'Paciente Prueba Dos', celular: '0990000002' });
+  s.p('guardarCita', { fecha: '2026-12-08', hora: '12:00', nombre: 'Paciente Prueba Tres', celular: '0990000003' });
+  s.p('estadoCita', { id: b.id, estado: 'Cancelada' });
+  let r = s.p('resumen').datos;
+  assert.equal(r.manana, 2); assert.equal(r.manana_sin_recordar, 2);
+  assert.equal(s.p('guardarUsuario', { usuario: 'secre', nombre: 'Secretaria Prueba', rol: 'Secretaria', clave: 'claveSecre1' }).ok, true);
+  const ls = s.post({ accion: 'login', usuario: 'secre', clave: 'claveSecre1' });
+  const rec = s.post({ accion: 'recordatorio', token: ls.token, id: a.id });
+  assert.equal(rec.ok, true); assert.match(rec.recordado, /^2026-12-07 \d\d:\d\d$/);
+  assert.equal(s.tabla('Citas').find(x => x.id === a.id).recordado, rec.recordado);
+  r = s.p('resumen').datos; assert.equal(r.manana_sin_recordar, 1);
+  assert.ok(s.tabla('Bitacora').some(x => x.accion === 'recordatorio' && x.usuario === 'secre'));
+  assert.equal(s.p('recordatorio', { id: 'C-NO-EXISTE' }).ok, false);
+  assert.equal(s.post({ accion: 'recordatorio', id: a.id }).sesion, false, 'sin sesión no se puede');
+});
+
+test('1.1.0 · pacientes: se arman con las citas (mismo celular = mismo paciente), historial y sin sesión no hay datos', () => {
+  const s = instalado();
+  const a = s.p('guardarCita', { fecha: '2026-12-01', hora: '09:00', nombre: 'Ana Prueba', celular: '0990000001' });
+  s.p('estadoCita', { id: a.id, estado: 'Atendida' });
+  s.p('guardarCita', { fecha: '2026-12-10', hora: '10:00', nombre: 'Ana Prueba Ficticia', celular: '+593 99 000 0001', estado: 'Confirmada' });
+  const n = s.p('guardarCita', { fecha: '2026-12-02', hora: '09:00', nombre: 'Beto Prueba', celular: '0990000002' });
+  s.p('estadoCita', { id: n.id, estado: 'No asistió' });
+  s.p('guardarCita', { fecha: '2026-12-09', hora: '09:00', nombre: '=Carla Prueba', celular: '0990000003' });
+  const l = s.p('pacientes').datos;
+  assert.equal(l.length, 3);
+  const ana = l.find(p => p.celular.endsWith('0001'));
+  assert.equal(ana.total, 2); assert.equal(ana.atendidas, 1); assert.equal(ana.ultima, '2026-12-01'); assert.equal(ana.proxima, '2026-12-10 10:00');
+  assert.equal(ana.nombre, 'Ana Prueba Ficticia', 'usa el nombre de la cita más reciente');
+  assert.equal(ana.historial, undefined, 'la lista no trae historial');
+  assert.equal(l.find(p => p.celular.endsWith('0002')).no_asistio, 1);
+  assert.equal(l.find(p => p.celular.endsWith('0003')).nombre, '=Carla Prueba', 'texto protegido en la hoja y limpio en el panel');
+  assert.equal(s.registro.formulas.length, 0);
+  const h = s.p('pacientes', { celular: '593990000001' }).datos;
+  assert.equal(h.length, 1); assert.deepEqual(h[0].historial.map(x => x.fecha), ['2026-12-10', '2026-12-01']);
+  assert.equal(s.post({ accion: 'pacientes' }).sesion, false);
 });

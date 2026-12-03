@@ -1,4 +1,4 @@
-/* ODONTOLOGIA · panel del consultorio e instalador · v1.0.0 */
+/* ODONTOLOGIA · panel del consultorio e instalador · v1.1.0 */
 :root { --principal:#0077b6; --claro:#00b4d8; --oscuro:#023e8a; --fondo:#f3f7fb; --borde:#dbe7f0; --texto:#1d2b38; --tenue:#64748b; --ok:#15803d; --mal:#b3261e; --ama:#b45309; --radio:14px; }
 * { box-sizing:border-box; }
 body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--fondo); color:var(--texto); -webkit-font-smoothing:antialiased; }
@@ -133,3 +133,7 @@ label.et { display:block; font-weight:700; font-size:.85rem; margin:0 0 5px; col
 }
 .cita .quien span.estado { display:inline-block; }
 .cita .quien span.nota { display:inline; }
+/* 1.1.0 · buscador y pacientes */
+.filtros .buscar { width:auto; flex:1 1 200px; min-width:160px; padding:7px 12px; border-radius:20px; }
+.cita.paciente { cursor:pointer; }
+.cita.paciente .hora { text-align:center; }

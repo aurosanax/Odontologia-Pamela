@@ -1,5 +1,5 @@
 {
- "version": "1.0.0",
+ "version": "1.1.0",
  "nota": "Archivos que van en el paquete de cada cliente (sin pruebas ni herramientas del vendedor).",
  "archivos": [
   "index.html",
