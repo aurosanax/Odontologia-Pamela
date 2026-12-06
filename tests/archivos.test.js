@@ -103,3 +103,36 @@ test('1.1.0 · generador: dominio propio limpio (sin https, sin barras, sin gith
   assert.equal(d(''), '');
   assert.match(leer('herramientas/generador.js'), /\/CNAME"/);
 });
+
+/* ===== 1.2.0 · pantalla única (?x=&n=) e instalador ===== */
+function cargarConfig(href, host, guardado) {
+  const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), _m: m }; };
+  const ss = guardado && guardado.ss || mem(), ls = guardado && guardado.ls || mem();
+  const u = new URL(href);
+  const ctx = { window: {}, URLSearchParams, document: { addEventListener() {}, querySelectorAll: () => [] } };
+  ctx.window.location = { search: u.search, hostname: host || u.hostname }; ctx.window.sessionStorage = ss; ctx.window.localStorage = ls;
+  vm.createContext(ctx); vm.runInContext(leer('js/config.js'), ctx);
+  return { C: ctx.window.ODONTO_CONFIG, ss, ls };
+}
+const ID = 'AKfycbOTRO_consultorio_prueba_1234567890';
+test('1.2.0 · config: sin ?x Pamela igual; con ?x usa ese consultorio solo en la pestaña (github.io)', () => {
+  const p = cargarConfig('https://aurosanax.github.io/Odontologia-Pamela/index.html');
+  assert.equal(p.C.ORIGEN, 'fijo'); assert.equal(p.C.URL_SCRIPT, p.C.URL_FIJA); assert.equal(p.C.MEMORIA, ''); assert.equal(p.C.Q, '');
+  const o = cargarConfig('https://aurosanax.github.io/Odontologia-Pamela/panel.html?x=' + ID + '&n=SonrisaClara!');
+  assert.equal(o.C.URL_SCRIPT, 'https://script.google.com/macros/s/' + ID + '/exec'); assert.equal(o.C.CODIGO, 'sonrisaclara');
+  assert.equal(o.C.ORIGEN, 'enlace'); assert.ok(o.C.MEMORIA); assert.equal(o.C.Q, 'x=' + ID + '&n=sonrisaclara');
+  assert.ok(o.ss.getItem('odonto_consultorio_v1') && !o.ls.getItem('odonto_consultorio_v1'), 'github.io: solo en la pestaña');
+  const sig = cargarConfig('https://aurosanax.github.io/Odontologia-Pamela/cita.html', null, { ss: o.ss });
+  assert.equal(sig.C.ORIGEN, 'guardado'); assert.equal(sig.C.URL_SCRIPT, o.C.URL_SCRIPT);
+  const fija = cargarConfig('https://aurosanax.github.io/Odontologia-Pamela/index.html?x=' + p.C.URL_FIJA.split('/s/')[1].replace('/exec', ''), null, { ss: o.ss });
+  assert.equal(fija.C.ORIGEN, 'fijo'); assert.equal(o.ss.getItem('odonto_consultorio_v1'), null, 'la dirección de Pamela borra el recuerdo');
+  const malo = cargarConfig('https://aurosanax.github.io/Odontologia-Pamela/index.html?x=<script>');
+  assert.equal(malo.C.URL_SCRIPT, malo.C.URL_FIJA);
+});
+test('1.2.0 · instalador: licencia obligatoria solo de Odontología, revisa antes de instalar, amarra y sin licencia en los enlaces', () => {
+  const js = leer('js/instalar.js'), h = leer('instalar.html');
+  for (const k of ['validarLicencia', 'amarrarLicencia', '/odonto/i', 'reintentos < 8', '15000', 'confirmarInstalado', 'i >= 36', 'mostrarYaInstalado', 'versionMenor(e.version, CFG.SCRIPT)', 'trabajando']) assert.ok(js.includes(k), 'falta ' + k);
+  assert.ok(!/lic(\.codigo)?[^\n]*enlace/.test(js.split('function enlaces')[1].split('function qr')[0]), 'los enlaces no llevan la licencia');
+  for (const id of ['iLic', 'iUrl', 'iCodigo', 'iClave', 'iClave2', 'avance', 'qrs', 'btnWa', 'yaInstalado']) assert.match(h, new RegExp('id="' + id + '"'), id);
+  assert.match(h, /ODONTOLOGIA-MAESTRO/);
+});

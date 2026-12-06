@@ -3,56 +3,80 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Instalar el consultorio</title>
+<title>Instalar un consultorio · ODONTOLOGIA</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#023e8a">
 <link rel="icon" type="image/png" href="img/favicon.png">
-<link rel="stylesheet" href="css/panel.css?v=1.1.0">
+<link rel="stylesheet" href="css/panel.css?v=1.2.0">
 </head>
 <body>
 <div class="pagina">
-  <h1>Instalar el consultorio</h1>
-  <p class="nota">Revisa la conexión con tu Apps Script, crea las pestañas de la hoja y el usuario dueño. Solo se hace una vez.</p>
+  <h1>🦷 Instalar un consultorio</h1>
+  <p class="nota">En 5 minutos: licencia, hoja, datos del dueño y listo. Solo se hace una vez por consultorio.</p>
 
-  <div class="tarjeta">
-    <h3>1 · Dirección del script</h3>
-    <div class="campo"><label class="et" for="iUrl">Dirección /exec de tu Apps Script «ODONTOLOGIA PAMELA»</label>
+  <div class="tarjeta" id="pasoHoja">
+    <h3>Antes · la hoja del consultorio</h3>
+    <ol class="ins-guia">
+      <li>Abre la hoja molde <b>ODONTOLOGIA-MAESTRO</b> y toca <b>Archivo › Hacer una copia</b> (el script va dentro, no hay que pegar código). Ponle el nombre del consultorio.</li>
+      <li>En la copia: <b>Extensiones › Apps Script › Implementar › Nueva implementación › Aplicación web</b>. Ejecutar como: <b>Yo</b>. Acceso: <b>Cualquier usuario</b>. Acepta los permisos.</li>
+      <li>Copia la dirección que termina en <b>/exec</b> y pégala en el paso 2.</li>
+    </ol>
+    <p class="nota">La hoja MAESTRO nunca se instala: es el molde.</p>
+  </div>
+
+  <div class="tarjeta" id="pasoLic">
+    <h3>1 · Licencia</h3>
+    <div class="campo"><label class="et" for="iLic">Código de licencia de Odontología</label>
+      <input id="iLic" placeholder="IAS-261206-7K2PQ" autocapitalize="characters" spellcheck="false" maxlength="20">
+      <small class="ins-msg" id="mLic"></small></div>
+  </div>
+
+  <div class="tarjeta" id="pasoExec">
+    <h3>2 · Dirección de la hoja</h3>
+    <div class="campo"><label class="et" for="iUrl">Dirección /exec de la copia</label>
       <input id="iUrl" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="none" spellcheck="false">
-      <small id="urlAyuda">Se toma de js/config.js. Si está vacía, pégala aquí para probarla.</small></div>
-    <button class="btn btn-p" id="btnRevisar" type="button">Comprobar conexión</button>
+      <small class="ins-msg" id="mUrl"></small></div>
+    <div class="oculto" id="yaInstalado"></div>
   </div>
 
-  <div class="tarjeta">
-    <h3>2 · Diagnóstico</h3>
-    <div id="diagnostico"></div>
-    <div class="resultado" id="resultado"></div>
-  </div>
-
-  <form class="tarjeta oculto" id="formInstalar" autocomplete="off">
-    <h3>3 · Datos del consultorio y usuario dueño</h3>
-    <div class="campo"><label class="et" for="iConsultorio">Nombre del consultorio</label><input id="iConsultorio" maxlength="80" placeholder="Ej.: Odontología Sonrisa Clara"></div>
-    <div class="campo"><label class="et" for="iProfesional">Nombre del profesional</label><input id="iProfesional" maxlength="80" placeholder="Ej.: Dra. Ana Pérez"></div>
+  <form class="tarjeta" id="formInstalar" autocomplete="off" novalidate>
+    <h3>3 · Datos del consultorio y del dueño</h3>
+    <div class="campo"><label class="et" for="iConsultorio">Nombre del consultorio</label><input class="ins-in" id="iConsultorio" maxlength="80" placeholder="Ej.: Odontología Sonrisa Clara"><small class="ins-msg" id="mConsultorio"></small></div>
     <div class="fila2">
-      <div class="campo"><label class="et" for="iUsuario">Usuario dueño</label><input id="iUsuario" maxlength="30" autocapitalize="none" spellcheck="false" placeholder="ej. dueno"><small>3 a 30 letras o números, sin espacios.</small></div>
-      <div class="campo"><label class="et" for="iNombre">Tu nombre</label><input id="iNombre" maxlength="60"></div>
+      <div class="campo"><label class="et" for="iCodigo">Código corto (va en los enlaces)</label><input class="ins-in" id="iCodigo" maxlength="40" autocapitalize="none" spellcheck="false" placeholder="sonrisaclara"><small class="ins-msg" id="mCodigo"></small></div>
+      <div class="campo"><label class="et" for="iProfesional">Nombre del profesional</label><input class="ins-in" id="iProfesional" maxlength="80" placeholder="Ej.: Dra. Ana Pérez"><small class="ins-msg" id="mProfesional"></small></div>
     </div>
     <div class="fila2">
-      <div class="campo"><label class="et" for="iClave">Clave</label><input id="iClave" type="password" autocomplete="new-password"><small>Mínimo 8 caracteres.</small></div>
-      <div class="campo"><label class="et" for="iClave2">Repite la clave</label><input id="iClave2" type="password" autocomplete="new-password"></div>
+      <div class="campo"><label class="et" for="iUsuario">Usuario dueño</label><input class="ins-in" id="iUsuario" maxlength="30" autocapitalize="none" spellcheck="false" placeholder="ej. ana"><small class="ins-msg" id="mUsuario"></small></div>
+      <div class="campo"><label class="et" for="iNombre">Nombre del dueño</label><input class="ins-in" id="iNombre" maxlength="60"><small class="ins-msg" id="mNombre"></small></div>
     </div>
-    <button class="btn btn-p btn-ancho" id="btnInstalar" type="submit">Instalar ahora</button>
+    <div class="fila2">
+      <div class="campo"><label class="et" for="iClave">Clave</label><input class="ins-in" id="iClave" type="password" autocomplete="new-password"><small class="ins-msg" id="mClave"></small></div>
+      <div class="campo"><label class="et" for="iClave2">Repite la clave</label><input class="ins-in" id="iClave2" type="password" autocomplete="new-password"><small class="ins-msg" id="mClave2"></small></div>
+    </div>
+    <button class="btn btn-p btn-ancho" id="btnInstalar" type="submit" disabled>Instalar consultorio</button>
+    <small class="ins-msg" id="mBoton">Se activa cuando la licencia, la dirección y los datos estén bien.</small>
   </form>
 
+  <div class="tarjeta oculto" id="avance">
+    <h3>Instalando…</h3>
+    <div class="ins-barra"><span id="barra"></span></div>
+    <p class="nota" id="mAvance"></p>
+    <ul class="ins-pasos" id="pasos"></ul>
+  </div>
+
   <div class="tarjeta oculto" id="listo">
-    <h3>¡Listo!</h3>
-    <p class="nota" id="listoTexto"></p>
-    <a class="btn btn-p" href="panel.html">Ir al panel</a> <a class="btn btn-g" href="index.html">Ver la página</a>
+    <h3 id="listoTitulo">¡Listo!</h3>
+    <p class="nota">Abre cada enlace o escanea su QR. Envíalos por WhatsApp al dueño.</p>
+    <div class="ins-qrs" id="qrs"></div>
+    <p class="nota" id="mListo"></p>
+    <a class="btn btn-ok" id="btnWa" target="_blank" rel="noopener" href="#">Enviar por WhatsApp</a> <a class="btn btn-p" id="btnEntrar" href="panel.html">Entrar al panel</a>
   </div>
 </div>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
-<script src="js/config.js?v=1.1.0"></script>
-<script src="js/comun.js?v=1.1.0"></script>
-<script src="js/instalar.js?v=1.1.0"></script>
-<script src="js/ojo.js?v=1.1.0"></script>
+<script src="js/config.js?v=1.2.0"></script>
+<script src="js/comun.js?v=1.2.0"></script>
+<script src="js/instalar.js?v=1.2.0"></script>
+<script src="js/ojo.js?v=1.2.0"></script>
 </body>
 </html>

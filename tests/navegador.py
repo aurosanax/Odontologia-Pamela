@@ -6,6 +6,7 @@ from playwright.sync_api import sync_playwright, expect
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB, SIM = 8781, 8790
 URL_FALSA = "https://script.google.com/macros/s/AKfycbPRUEBA_odontologia_1234567890/exec"
+TIENDA = "https://script.google.com/macros/s/AKfycbyUnx0LfnjCrKE5ZJH-EY4_0lsUz__mHtYXLu8nA_-n249VPKFT8SEH6HFQ3inPbtSfHg/exec"
 CAP = "/tmp/odonto-capturas"; os.makedirs(CAP, exist_ok=True)
 FALLOS, PASOS = [], []
 
@@ -57,17 +58,47 @@ def main():
             preparar(ctx); errores = []
             pg = ctx.new_page(); vigilar(pg, errores)
 
-            pg.goto(base + "instalar.html")
-            expect(pg.locator("#formInstalar")).to_be_visible(timeout=8000)
+            # 1.2.0 · instalador de 5 minutos con licencia de la tienda (simulada)
+            tienda = []
+            def tienda_resp(route):
+                d = json.loads(route.request.post_data or "{}"); tienda.append(d)
+                if d.get("accion") == "validarLicencia":
+                    otro = d.get("codigo") == "IAS-261206-PEDID"
+                    body = {"ok": True, "producto_tipo": "pedidos" if otro else "odontologia", "producto": "MiPedido" if otro else "Odontología (consultorio)", "cliente": "Cliente Prueba", "vence": "2027-12-06", "color": "verde", "estado": "vigente"}
+                else: body = {"ok": True}
+                route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+            ctx.route(TIENDA + "*", tienda_resp)
+            pg.goto(base + "instalar.html?lic=IAS-261206-PEDID")
+            expect(pg.locator("#mLic")).to_contain_text("otro producto", timeout=8000)
+            ok(pg.is_disabled("#btnInstalar"), "instalador: licencia de otro producto rechazada y botón bloqueado")
+            pg.fill("#iLic", "IAS-261206-ODONT"); expect(pg.locator("#mLic")).to_contain_text("Licencia válida", timeout=8000)
+            pg.fill("#iUrl", "https://script.google.com/macros/s/OTRO/hola"); expect(pg.locator("#mUrl")).to_contain_text("/exec", timeout=4000)
+            pg.fill("#iUrl", URL_FALSA); expect(pg.locator("#mUrl")).to_contain_text("Conectada", timeout=8000)
             ok(pg.locator("#formInstalar .btn-ojo").count() == 2, "instalador: ojito en las dos claves")
-            pg.fill("#iConsultorio", "Consultorio Prueba Sonrisa"); pg.fill("#iProfesional", "Dra. Ficticia Prueba")
-            pg.fill("#iUsuario", "dueno"); pg.fill("#iNombre", "Dueño Prueba"); pg.fill("#iClave", "claveSegura1"); pg.fill("#iClave2", "claveSegura1")
+            pg.fill("#iConsultorio", "Consultorio Prueba Sonrisa")
+            ok(pg.input_value("#iCodigo") == "consultoriopruebasonrisa", "instalador: código corto automático")
+            pg.fill("#iProfesional", "Dra. Ficticia Prueba"); pg.fill("#iUsuario", "dueno"); pg.fill("#iNombre", "Dueño Prueba")
+            pg.fill("#iClave", "corta"); pg.locator("#iClave").blur()
+            expect(pg.locator("#mClave")).to_contain_text("8 caracteres", timeout=3000)
+            pg.fill("#iClave", "claveSegura1"); pg.fill("#iClave2", "claveSegura1"); pg.locator("#iClave2").blur()
             pg.locator("#formInstalar .btn-ojo").first.click()
             ok(pg.get_attribute("#iClave", "type") == "text", "ojito muestra la clave")
-            pg.click("#btnInstalar")
-            expect(pg.locator("#resultado")).to_contain_text("✓", timeout=8000)
-            ok("7/7" in pg.inner_text("#resultado"), "instalador: diagnóstico " + pg.inner_text("#resultado"))
+            ok(not pg.is_disabled("#btnInstalar"), "instalador: botón activo con licencia, hoja y datos bien")
+            pg.click("#btnInstalar"); expect(pg.locator(".velo")).to_contain_text("¿Instalar", timeout=4000)
+            pg.click(".velo >> text=Sí, instalar")
+            expect(pg.locator("#listo")).to_be_visible(timeout=20000)
+            ok(pg.locator("#pasos li").count() == 5 and "❌" not in pg.inner_text("#pasos"), "instalador: 5 pasos ✅ (" + pg.inner_text("#pasos").replace("\n", " | ") + ")")
+            ok(pg.locator("#qrs .ins-qr").count() == 4, "instalador: «¡Listo!» con 4 QR")
+            enl = [a.get_attribute("href") for a in pg.locator("#qrs .ins-qr a").all()]
+            ok(all("x=AKfycbPRUEBA_odontologia" in e and "n=consultoriopruebasonrisa" in e for e in enl) and not any("IAS-" in e for e in enl), "instalador: enlaces ?x=&n= sin la licencia")
+            ok("wa.me" in pg.get_attribute("#btnWa", "href") and "IAS-" not in pg.get_attribute("#btnWa", "href"), "instalador: WhatsApp con los enlaces")
+            am = [d for d in tienda if d.get("accion") == "amarrarLicencia"]
+            ok(len(am) == 1 and am[0]["codigo"] == "IAS-261206-ODONT" and am[0]["url_exec"] == URL_FALSA, "instalador: licencia amarrada a la hoja")
+            ok(len([u for u in sim("/_tabla?n=Usuarios") if u["usuario"] == "dueno"]) == 1, "instalador: dueño creado una sola vez")
             pg.screenshot(path=CAP + "/pc-instalar.png", full_page=True)
+            pg.goto(base + "instalar.html"); pg.fill("#iUrl", URL_FALSA)
+            expect(pg.locator("#yaInstalado")).to_be_visible(timeout=8000)
+            ok(pg.is_hidden("#formInstalar") and "ya está instalado" in pg.inner_text("#mUrl"), "instalador: ya instalado → muestra sus enlaces y oculta el formulario")
 
             pg.goto(base + "index.html"); pg.wait_for_timeout(1200)
             ok("Consultorio Prueba Sonrisa" in pg.title(), "inicio: título con el nombre del consultorio")
@@ -154,6 +185,24 @@ def main():
             ok(z.read("odontologia-odontologia-perez-prueba/CNAME").decode().strip() == "odontologiaperezprueba.com" and "DOMINIO PROPIO" in z.read("odontologia-odontologia-perez-prueba/LEEME-INSTALACION.txt").decode(), "generador: dominio propio (CNAME + pasos en el LEEME)")
             ctx.close()
             ok(not [e for e in errores if "Failed to load resource" not in e or not any(x.startswith("404") for x in errores)], "computadora: sin errores de JavaScript " + str(errores[:3]))
+
+            # 1.2.0 · un solo sitio para todos: ?x= lleva el consultorio en los enlaces y el panel guarda sesión aparte
+            ctx = nav.new_context(viewport={"width": 1280, "height": 900}, service_workers="block"); preparar(ctx); errores = []
+            pg = ctx.new_page(); vigilar(pg, errores)
+            OTRO = "AKfycbOTRO_consultorio_prueba_1234567890"
+            pg.goto(base + "index.html?x=" + OTRO + "&n=otro"); pg.wait_for_timeout(1200)
+            pg.locator("a[href^='servicios.html']:visible").first.click(); pg.wait_for_load_state()
+            ok("x=" + OTRO in pg.url and "n=otro" in pg.url, "pantalla única: el menú lleva ?x= al ir a servicios")
+            ok(pg.evaluate("ODONTO.CFG.URL_SCRIPT").endswith(OTRO + "/exec"), "pantalla única: usa la hoja del enlace")
+            pg.goto(base + "panel.html"); expect(pg.locator("#fIngreso")).to_be_visible(timeout=8000)
+            ok(pg.evaluate("ODONTO.CFG.ORIGEN") == "guardado", "pantalla única: la pestaña recuerda el consultorio")
+            pg.fill("#lUsuario", "dueno"); pg.fill("#lClave", "claveSegura1"); pg.click("#btnIngresar"); expect(pg.locator("#vApp")).to_be_visible(timeout=8000)
+            ok(pg.evaluate("Object.keys(sessionStorage).some(k => k.indexOf('odonto_sesion_') === 0) && !sessionStorage.getItem('odonto_sesion')"), "pantalla única: sesión del panel aparte por consultorio")
+            pg.goto(base + "index.html"); ok(pg.evaluate("ODONTO.CFG.URL_SCRIPT").endswith(OTRO + "/exec"), "pantalla única: sin ?x en la misma pestaña sigue el mismo consultorio")
+            pg2 = ctx.new_page(); pg2.goto(base + "index.html"); pg2.wait_for_timeout(600)
+            ok(pg2.evaluate("ODONTO.CFG.ORIGEN") == "fijo", "pantalla única: pestaña nueva sin ?x = consultorio de siempre (Pamela)")
+            ctx.close()
+            ok(not errores, "pantalla única: sin errores de JavaScript " + str(errores[:3]))
 
             # ================= CELULAR =================
             print("CELULAR")

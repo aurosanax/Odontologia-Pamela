@@ -26,8 +26,10 @@ test('sintaxis del script y versión', () => {
   const codigo = fs.readFileSync(path.join(RAIZ, 'servidor/Codigo.gs'), 'utf8');
   new vm.Script(codigo);
   const v = (fs.readFileSync(path.join(RAIZ, 'js/config.js'), 'utf8').match(/VERSION: "([\d.]+)"/) || [])[1];
-  assert.equal(v, '1.1.0');
-  assert.match(codigo, new RegExp('var VERSION = "' + v.replace(/\./g, '\\.') + '"'), 'pantalla y script con la misma versión');
+  assert.equal(v, '1.2.0');
+  const sv = (fs.readFileSync(path.join(RAIZ, 'js/config.js'), 'utf8').match(/SCRIPT: "([\d.]+)"/) || [])[1];
+  assert.equal(sv, '1.1.0');
+  assert.match(codigo, new RegExp('var VERSION = "' + sv.replace(/\./g, '\\.') + '"'), 'el script es el que pide la pantalla (SCRIPT)');
   assert.match(fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8'), new RegExp('odonto-' + v.replace(/\./g, '\\.')), 'caché con la misma versión');
   assert.match(codigo, /ODONTOLOGIA PAMELA/);
 });

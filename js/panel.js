@@ -1,11 +1,11 @@
-/* ODONTOLOGIA · panel del consultorio · v1.1.0
+/* ODONTOLOGIA · panel del consultorio · v1.2.0
    Cada acción viaja con el token de sesión; el script revisa sesión y rol en cada una. */
 (function () {
   "use strict";
   var O = window.ODONTO, esc = O.esc;
   var $ = function (id) { return document.getElementById(id); };
   var S = { token: "", usuario: "", nombre: "", rol: "", sec: "inicio", ultima: null, servicios: [], conf: {}, filtro: "hoy", fecha: "", reloj: 0, buscar: "" };
-  var CLAVE = "odonto_sesion";
+  var CLAVE = "odonto_sesion" + (O.CFG.MEMORIA || ""); // 1.2.0: sesión aparte por consultorio
   var SECCIONES = [
     ["inicio", "Inicio", 1], ["citas", "Citas", 1], ["pacientes", "Pacientes", 1], ["Servicios", "Servicios", 0], ["Especialidades", "Especialidades", 0], ["Promociones", "Promociones", 0],
     ["Resenas", "Reseñas", 0], ["config", "Configuración", 0], ["usuarios", "Usuarios", 0], ["papelera", "Papelera", 0], ["bitacora", "Bitácora", 0], ["cuenta", "Mi clave", 1]
