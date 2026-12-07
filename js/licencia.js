@@ -115,9 +115,9 @@
   try {
     var ds = (yo && yo.dataset) || {};
     if (ds.auto !== 'no') {
-      var A = g.APP_CONFIG || {}, O = g.ODONTO_CONFIG || {}, B = g.BOUTIQUE_CONFIG || {}; /* MiPedido · Odontología · Boutique */
-      var exec = ds.exec || A.url || O.URL_SCRIPT || B.url || '';
-      var ver = ds.version || A.versionPantalla || O.VERSION || B.version || '';
+      var A = g.APP_CONFIG || {}, O = g.ODONTO_CONFIG || {}; /* MiPedido · Odontología · Boutique (window.BOUTIQUE_API) */
+      var exec = ds.exec || A.url || O.URL_SCRIPT || g.BOUTIQUE_API || '';
+      var ver = ds.version || A.versionPantalla || O.VERSION || '';
       iniciar({ exec: exec, rol: ds.rol, producto: ds.producto, version: ver });
     }
   } catch (e) {}
