@@ -26,7 +26,7 @@ test('sintaxis del script y versión', () => {
   const codigo = fs.readFileSync(path.join(RAIZ, 'servidor/Codigo.gs'), 'utf8');
   new vm.Script(codigo);
   const v = (fs.readFileSync(path.join(RAIZ, 'js/config.js'), 'utf8').match(/VERSION: "([\d.]+)"/) || [])[1];
-  assert.equal(v, '1.2.0');
+  assert.equal(v, '1.3.0');
   const sv = (fs.readFileSync(path.join(RAIZ, 'js/config.js'), 'utf8').match(/SCRIPT: "([\d.]+)"/) || [])[1];
   assert.equal(sv, '1.1.0');
   assert.match(codigo, new RegExp('var VERSION = "' + sv.replace(/\./g, '\\.') + '"'), 'el script es el que pide la pantalla (SCRIPT)');

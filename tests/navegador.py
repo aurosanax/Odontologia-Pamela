@@ -1,6 +1,6 @@
 # ODONTOLOGIA · prueba completa en navegador (computadora y celular) con el script REAL simulado.
 # Uso: python3 tests/navegador.py   (levanta el sitio y el simulador solos; capturas en /tmp/odonto-capturas)
-import json, re, os, subprocess, sys, time, urllib.request, zipfile, io
+import json, re, os, subprocess, sys, time, urllib.request, urllib.parse, zipfile, io
 from playwright.sync_api import sync_playwright, expect
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -288,6 +288,33 @@ def main():
             ok(sim("/_formulas") == [], "ningún texto quedó como fórmula en la hoja")
             ctx.close()
             ok(not [e for e in errores if "Failed to load resource" not in e or not any(x.startswith("404") for x in errores)], "celular: sin errores de JavaScript " + str(errores[:3]))
+            # ================= 1.3.0 · LICENCIA AL USAR (tienda simulada, datos ficticios) =================
+            print("LICENCIA AL USAR")
+            def lic_ctx(estado, ancho=390):
+                c = nav.new_context(viewport={"width": ancho, "height": 800}, service_workers="block"); preparar(c); consultas = []
+                R = {"vigente": {"ok": True, "estado": "vigente", "color": "verde", "mensaje": "Licencia al día.", "whatsapp": "593990000000"},
+                     "aviso": {"ok": True, "estado": "aviso", "color": "amarillo", "mensaje": "Tu licencia vence en 3 días. Renuévala para seguir sin pausas.", "whatsapp": "593990000000"},
+                     "cerrada": {"ok": True, "estado": "cerrada", "color": "rojo", "mensaje": "Tu licencia está en pausa. Escríbenos para activarla.", "whatsapp": "593990000000"},
+                     "no_existe": {"ok": False, "estado": "no_existe"}}
+                def t(route):
+                    consultas.append(route.request.url)
+                    route.fulfill(status=200, content_type="application/json", body=json.dumps(R[estado]))
+                c.route(TIENDA + "?accion=licencia*", t)
+                return c, consultas
+            for est in ["vigente", "no_existe"]:
+                c, q = lic_ctx(est); pl = c.new_page(); pl.goto(base + "panel.html"); pl.wait_for_timeout(900)
+                ok(pl.locator("#iasynLicPausa, #iasynLicAviso").count() == 0, "licencia %s: no se ve nada" % est)
+                ok(len(q) == 1 and ("exec=" + urllib.parse.quote(URL_FALSA, safe="")) in q[0] and "version=1.3.0" in q[0], "licencia %s: pregunta a la tienda con SU /exec" % est); c.close()
+            c, q = lic_ctx("aviso"); pl = c.new_page(); pl.goto(base + "panel.html"); pl.wait_for_timeout(900)
+            ok("vence en 3 días" in pl.inner_text("#iasynLicAviso"), "licencia por vencer: aviso en el panel"); pl.goto(base + "index.html"); pl.wait_for_timeout(900)
+            ok(pl.locator("#iasynLicAviso").count() == 0, "licencia por vencer: los pacientes no ven el aviso"); c.close()
+            for ancho in [320, 1280]:
+                c, q = lic_ctx("cerrada", ancho); pl = c.new_page(); pl.goto(base + "panel.html"); pl.wait_for_timeout(900)
+                ok("Tu licencia está pausada" in pl.inner_text("#iasynLicPausa"), "licencia pausada (%d px): panel en pausa" % ancho)
+                sin_desborde(pl, "pausa %d px" % ancho)
+                pl.goto(base + "cita.html"); pl.wait_for_timeout(900)
+                t = pl.inner_text("#iasynLicPausa"); ok("No disponible" in t and "licencia" not in t.lower(), "licencia pausada (%d px): pacientes ven «No disponible»" % ancho)
+                pl.screenshot(path=CAP + "/licencia-pausa-%d.png" % ancho); c.close()
             nav.close()
     finally:
         web.terminate(); simp.terminate()
