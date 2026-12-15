@@ -26,9 +26,9 @@ test('sintaxis del script y versión', () => {
   const codigo = fs.readFileSync(path.join(RAIZ, 'servidor/Codigo.gs'), 'utf8');
   new vm.Script(codigo);
   const v = (fs.readFileSync(path.join(RAIZ, 'js/config.js'), 'utf8').match(/VERSION: "([\d.]+)"/) || [])[1];
-  assert.equal(v, '1.3.0');
+  assert.equal(v, '1.4.0');
   const sv = (fs.readFileSync(path.join(RAIZ, 'js/config.js'), 'utf8').match(/SCRIPT: "([\d.]+)"/) || [])[1];
-  assert.equal(sv, '1.1.0');
+  assert.equal(sv, '1.4.0');
   assert.match(codigo, new RegExp('var VERSION = "' + sv.replace(/\./g, '\\.') + '"'), 'el script es el que pide la pantalla (SCRIPT)');
   assert.match(fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8'), new RegExp('odonto-' + v.replace(/\./g, '\\.')), 'caché con la misma versión');
   assert.match(codigo, /ODONTOLOGIA PAMELA/);
@@ -37,7 +37,7 @@ test('sintaxis del script y versión', () => {
 test('antes de instalar: diagnóstico, público vacío y login pide instalar', () => {
   const s = crear({ ahora: LUNES });
   const e = s.get({ accion: 'estado' });
-  assert.equal(e.instalado, false); assert.equal(e.sistema, 'ODONTOLOGIA'); assert.equal(e.hojas.length, 9);
+  assert.equal(e.instalado, false); assert.equal(e.sistema, 'ODONTOLOGIA'); assert.equal(e.hojas.length, 10);
   assert.equal(s.get({ accion: 'publico' }).instalado, false);
   assert.equal(s.post({ accion: 'login', usuario: 'x', clave: 'y' }).instalar, true);
   assert.deepEqual(s.get({ accion: 'horas', fecha: '2026-12-07' }).datos, []);
@@ -50,7 +50,7 @@ test('instalar: valida datos, crea pestañas y columnas, borra «Hoja 1» y no s
   assert.equal(s.post({ accion: 'instalar', consultorio: 'X', usuario: 'dueno', clave: 'corta' }).ok, false);
   assert.equal(s.post({ accion: 'instalar', consultorio: '', usuario: 'dueno', clave: 'claveSegura1' }).ok, false);
   assert.equal(s.post({ accion: 'instalar', consultorio: 'Consultorio Prueba', usuario: 'dueno', clave: 'claveSegura1' }).ok, true);
-  assert.deepEqual(s.libro.hojas.map(h => h.nombre).sort(), ['Bitacora', 'Citas', 'Configuracion', 'Especialidades', 'Papelera', 'Promociones', 'Resenas', 'Servicios', 'Usuarios']);
+  assert.deepEqual(s.libro.hojas.map(h => h.nombre).sort(), ['Bitacora', 'Bloqueos', 'Citas', 'Configuracion', 'Especialidades', 'Papelera', 'Promociones', 'Resenas', 'Servicios', 'Usuarios']);
   assert.deepEqual(s.titulos('Citas').slice(0, 4), ['id', 'creada', 'fecha', 'hora']);
   assert.equal(s.tabla('Servicios').length, 6);
   assert.equal(s.tabla('Resenas').length, 0, 'no se inventan reseñas');

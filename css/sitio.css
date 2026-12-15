@@ -143,3 +143,35 @@ footer.legal p { margin:0 0 6px; }
   .campos { grid-template-columns:1fr; }
 }
 @media (max-width:560px) { .rejilla, .rejilla.centrada { grid-template-columns:1fr; } .tarjeta img { height:185px; } .titulo::before, .titulo::after { flex-basis:40px; } }
+/* ===== 1.4.0 · Agenda fácil: calendario táctil, «Lo más pronto», horas por mañana y tarde, «Mi cita» ===== */
+.mi-cita-enlace { text-align:center; margin:0 0 16px; font-weight:600; }
+.mc-titulo { color:var(--oscuro); margin:0 0 6px; font-size:1.2rem; }
+.mc-cita { margin-top:16px; line-height:1.7; }
+.estado-cita { display:inline-block; padding:2px 10px; border-radius:20px; font-size:.8rem; font-weight:700; background:#fff4d6; color:#7a4b00; }
+.estado-cita.est-conf, .estado-cita.est-aten { background:#dff6ea; color:#0b5e3a; } .estado-cita.est-canc { background:#fde4e2; color:#8c1d18; }
+.caja.cambio { padding:14px 18px; background:var(--suave); }
+.pronto { display:flex; align-items:center; gap:12px; background:#fff; border:2px solid var(--claro); border-radius:var(--radio); padding:12px 14px; box-shadow:var(--sombra); }
+.pronto > div { flex:1; min-width:0; } .pronto small { display:block; color:var(--tenue); font-size:.8rem; } .pronto b { color:var(--oscuro); }
+.pronto-ico { width:40px; height:40px; border-radius:50%; background:var(--suave); display:flex; align-items:center; justify-content:center; font-size:1.2rem; flex-shrink:0; }
+.pronto .boton { padding:10px 18px; }
+.cal-cab { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.cal-cab b { color:var(--oscuro); font-size:1.08rem; text-transform:capitalize; }
+.cal-nav { width:44px; height:44px; border-radius:50%; border:1.5px solid var(--borde); background:#fff; color:var(--oscuro); font-size:1.5rem; line-height:1; cursor:pointer; }
+.cal-nav[disabled] { opacity:.3; cursor:default; }
+.calendario { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; touch-action:pan-y; user-select:none; }
+.calendario .ds { text-align:center; font-size:.72rem; font-weight:700; color:var(--tenue); padding-bottom:2px; }
+.calendario .opcion.dia { min-width:0; padding:0; height:50px; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; }
+.dia b { font-size:1.05rem; line-height:1; font-weight:700; }
+.dia i { width:7px; height:7px; border-radius:50%; background:transparent; }
+.dia.libre i { background:#1d9e75; } .dia.pocas i { background:#ef9f27; }
+.dia.hoy { border-color:var(--claro); }
+.dia.sel i { background:#fff; }
+.dia.fuera { border-color:transparent; opacity:.3; text-decoration:none; }
+.dia.cerrado, .dia.lleno { background:#f6f8fa; }
+.cal-leyenda { display:flex; gap:14px; flex-wrap:wrap; font-size:.8rem; color:var(--tenue); margin:10px 0 0; }
+.punto { display:inline-block; width:8px; height:8px; border-radius:50%; vertical-align:middle; } .punto.libre { background:#1d9e75; } .punto.pocas { background:#ef9f27; }
+.dia-elegido { margin:18px 0 0; font-weight:700; color:var(--oscuro); }
+.horas-grupo h3 { font-size:.88rem; color:var(--tenue); margin:12px 0 8px; font-weight:700; }
+.horas { display:grid; grid-template-columns:repeat(auto-fill,minmax(82px,1fr)); gap:8px; }
+.horas .opcion { min-width:0; padding:12px 6px; font-weight:600; }
+@media (max-width:420px) { .calendario { gap:4px; } .calendario .opcion.dia { height:46px; border-radius:10px; } .pronto { flex-wrap:wrap; } .pronto .boton { width:100%; } }

@@ -1,4 +1,4 @@
-/* ODONTOLOGIA · panel del consultorio · v1.2.0
+/* ODONTOLOGIA · panel del consultorio · v1.4.0 (agenda del día en bloques, bloquear horas, enlace de citas, confirmar solas) · v1.2.0
    Cada acción viaja con el token de sesión; el script revisa sesión y rol en cada una. */
 (function () {
   "use strict";
@@ -7,7 +7,7 @@
   var S = { token: "", usuario: "", nombre: "", rol: "", sec: "inicio", ultima: null, servicios: [], conf: {}, filtro: "hoy", fecha: "", reloj: 0, buscar: "" };
   var CLAVE = "odonto_sesion" + (O.CFG.MEMORIA || ""); // 1.2.0: sesión aparte por consultorio
   var SECCIONES = [
-    ["inicio", "Inicio", 1], ["citas", "Citas", 1], ["pacientes", "Pacientes", 1], ["Servicios", "Servicios", 0], ["Especialidades", "Especialidades", 0], ["Promociones", "Promociones", 0],
+    ["inicio", "Inicio", 1], ["agenda", "Agenda", 1], ["citas", "Citas", 1], ["pacientes", "Pacientes", 1], ["Servicios", "Servicios", 0], ["Especialidades", "Especialidades", 0], ["Promociones", "Promociones", 0],
     ["Resenas", "Reseñas", 0], ["config", "Configuración", 0], ["usuarios", "Usuarios", 0], ["papelera", "Papelera", 0], ["bitacora", "Bitácora", 0], ["cuenta", "Mi clave", 1]
   ];
   var LISTAS = {
@@ -27,13 +27,14 @@
     ["Contacto y mapa", ["whatsapp", "telefono", "correo", "direccion", "ciudad", "mapa_enlace", "mapa_embed:area"]],
     ["Redes sociales", ["facebook", "instagram", "tiktok", "youtube"]],
     ["Textos de la página", ["aviso_general", "portada_titulo", "portada_resaltado", "portada_texto:area", "nosotros_titulo", "nosotros_texto:area", "confianza:area", "aviso_servicios:area", "mensaje_whatsapp", "cita_texto_confirmada:area", "aviso_legal:area", "privacidad:area"]],
-    ["Citas en línea", ["citas_activas:si", "cita_minutos:num", "cita_dias_adelante:num", "cita_anticipacion_horas:num", "dias_cerrados:area"]],
+    ["Citas en línea", ["citas_activas:si", "citas_confirmar_solas:si0", "cita_minutos:num", "cita_dias_adelante:num", "cita_anticipacion_horas:num", "dias_cerrados:area"]],
     ["Seguridad del ingreso", ["intentos_max:num", "intentos_minutos:num"]]
   ];
   var AYUDA = {
     whatsapp: "Con código de país, sin + ni espacios. Ej.: 593991234567 (si escribes 0991234567 se corrige solo).",
     mapa_enlace: "En Google Maps: Compartir > Copiar vínculo.", mapa_embed: "En Google Maps: Compartir > Insertar un mapa > Copiar HTML, y pégalo aquí completo.",
     confianza: "Una tarjeta por línea: Título | texto.", nosotros_texto: "Un párrafo por línea.", dias_cerrados: "Fechas sin atención, separadas por coma. Ej.: 2026-12-25, 2027-01-01",
+    citas_confirmar_solas: "Apagado: las citas de la página llegan «Por confirmar» y tú las confirmas. Encendido: quedan confirmadas al instante.",
     aviso_general: "Franja destacada arriba de la página. Déjalo vacío para no mostrarla.", intentos_max: "Tras estos intentos fallidos seguidos se pide una pausa corta. 0 = sin pausa."
   };
 
@@ -164,7 +165,7 @@
     document.querySelectorAll("#pestanas button").forEach(function (b) { b.classList.toggle("activa", b.getAttribute("data-s") === sec); });
     if (sec === "citas") { var g = $("globoCitas"); if (g) g.classList.add("oculto"); }
     $("sec").innerHTML = '<div class="cargando">Cargando…</div>';
-    var f = { inicio: vInicio, citas: vCitas, pacientes: vPacientes, config: vConfig, usuarios: vUsuarios, papelera: vPapelera, bitacora: vBitacora, cuenta: vCuenta }[sec] || function () { return vLista(sec); };
+    var f = { inicio: vInicio, agenda: vAgenda, citas: vCitas, pacientes: vPacientes, config: vConfig, usuarios: vUsuarios, papelera: vPapelera, bitacora: vBitacora, cuenta: vCuenta }[sec] || function () { return vLista(sec); };
     seguro(Promise.resolve().then(f));
     window.scrollTo(0, 0);
   }
@@ -179,7 +180,7 @@
       var manana = (x[2].datos || []).filter(function (c) { return c.estado === "Pendiente" || c.estado === "Confirmada"; });
       var faltan = manana.filter(function (c) { return !c.recordado; }).length;
       pintarBarra(r);
-      $("sec").innerHTML = '<div class="cabeza"><h2>Hola, ' + esc(S.nombre) + '</h2><button class="btn btn-p" id="btnNueva">+ Nueva cita</button><button class="btn btn-g oculto" id="btnApp">Instalar como app</button></div>' +
+      $("sec").innerHTML = '<div class="cabeza"><h2>Hola, ' + esc(S.nombre) + '</h2><button class="btn btn-p" id="btnNueva">+ Nueva cita</button><button class="btn btn-g" id="btnEnlace">🔗 Enlace de citas</button><button class="btn btn-g oculto" id="btnApp">Instalar como app</button></div>' +
         '<div class="cifras"><div class="cifra"><b>' + (r.hoy || 0) + '</b><span>Citas de hoy</span></div><div class="cifra"><b>' + (r.pendientes || 0) + '</b><span>Por confirmar</span></div><div class="cifra"><b>' + (r.semana || 0) + "</b><span>Próximos 7 días</span></div></div>" +
         (r.avisos && r.avisos.length ? '<div class="tarjeta"><h3>Para revisar</h3><ul class="avisos-lista">' + r.avisos.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("") + "</ul></div>" : "") +
         '<div class="tarjeta"><h3>Hoy · ' + esc(fecha(hoy())) + "</h3>" + (citas.length ? '<div id="listaHoy"></div>' : '<p class="nota">No hay citas para hoy.</p>') + "</div>" +
@@ -188,6 +189,7 @@
       if (citas.length) pintarCitas($("listaHoy"), citas, false);
       if (manana.length) pintarCitas($("listaManana"), manana, false);
       $("btnNueva").onclick = function () { modalCita(null); };
+      $("btnEnlace").onclick = enlaceCitas;
       if (instalarApp) $("btnApp").classList.remove("oculto");
       $("btnApp").onclick = function () { if (instalarApp) { instalarApp.prompt(); instalarApp = null; $("btnApp").classList.add("oculto"); } };
     });
@@ -326,7 +328,7 @@
         ocupado(b, false);
         if (!r.ok && r.conflicto) return confirmar(r.mensaje, "Guardar de todos modos").then(function (si) { if (si) guardar(true, cerrar, b); });
         if (!r.ok) return O.aviso(r.mensaje, "error");
-        cerrar(); ir(S.sec === "inicio" || S.sec === "pacientes" ? S.sec : "citas");
+        cerrar(); ir(S.sec === "inicio" || S.sec === "pacientes" || S.sec === "agenda" ? S.sec : "citas");
         var cita = Object.assign({}, c, d);
         if (r.aviso) O.aviso(r.aviso, "error");
         if (!nueva && (c.fecha !== d.fecha || c.hora !== d.hora)) avisarPaciente("cambiar", cita, "", "Cita cambiada");
@@ -334,6 +336,105 @@
         else if (!r.aviso) O.aviso("Cita guardada.", "ok");
       }).catch(function (e) { ocupado(b, false); throw e; }));
     }
+  }
+
+  /* ================= 1.4.0 · Enlace de citas (como IASYN Médico 2.9.1) ================= */
+  function enlaceCitasUrl() {
+    var u = new URL("cita.html", location.href); u.search = O.CFG.Q || ""; u.hash = "";
+    return u.href;
+  }
+  function enlaceCitas() {
+    var u = enlaceCitasUrl(), nom = S.conf.consultorio || "nuestro consultorio";
+    var msg = "Agende su cita en " + nom + " aquí: " + u;
+    var m = ventana("🔗 Enlace de citas", '<p class="nota">Comparte este enlace: el paciente elige el día y la hora en el calendario.</p><div class="enlace-caja" id="enlaceTexto">' + esc(u) + "</div>",
+      [{ t: "Copiar", fn: function (cerrar, b) {
+        var listo = function () { b.textContent = "✓ Enlace copiado"; b.className = "btn btn-ok"; setTimeout(function () { b.textContent = "Copiar"; b.className = "btn btn-g"; }, 2500); };
+        var viejo = function () { var t = document.createElement("textarea"); t.value = u; t.setAttribute("readonly", ""); t.style.position = "absolute"; t.style.left = "-9999px"; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e) {} t.remove(); listo(); };
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(u).then(listo, viejo); else viejo();
+      } }, { t: "WhatsApp", cls: "btn-wa", href: "https://wa.me/?text=" + encodeURIComponent(msg) }]);
+    m.v.classList.add("abajo");
+    m.v.addEventListener("click", function (e) { if (e.target === m.v) m.cerrar(); }); // tocar afuera cierra
+    return m;
+  }
+
+  /* ================= 1.4.0 · Agenda del día en bloques ================= */
+  function vAgenda() {
+    var f = S.diaAgenda || hoy(); S.diaAgenda = f;
+    return Promise.all([pedir("citas", { desde: f, hasta: f }), pedir("bloqueos", { desde: f, hasta: f }).catch(function () { return { ok: false }; })]).then(function (x) {
+      var citas = (x[0].datos || []).filter(function (c) { return c.estado !== "Cancelada"; });
+      var conBloqueos = !!(x[1] && x[1].ok), bloqueos = conBloqueos ? (x[1].datos || []) : [];
+      var conf = S.conf, paso = Math.max(5, Number(conf.cita_minutos) || 30), aMin = function (h) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(h || "")); return m ? +m[1] * 60 + +m[2] : -1; };
+      var aHora = function (m) { return ("0" + Math.floor(m / 60)).slice(-2) + ":" + ("0" + (m % 60)).slice(-2); };
+      var rg = O.rangos(conf["horario_" + O.diaSemana(f)]), cerrado = !rg.length || String(conf.dias_cerrados || "").indexOf(f) >= 0;
+      var ocup = citas.map(function (c) { var i = aMin(c.hora); return [i, i + (Number(c.duracion_min) || paso)]; })
+        .concat(bloqueos.map(function (b) { return [aMin(b.desde), aMin(b.hasta)]; }));
+      var ahoraMin = f === hoy() ? (function () { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); })() : -1;
+      var filas = [];
+      citas.forEach(function (c) { filas.push({ t: aMin(c.hora), tipo: "cita", c: c }); });
+      bloqueos.forEach(function (b) { filas.push({ t: aMin(b.desde), tipo: "bloq", b: b }); });
+      var libres = 0;
+      if (!cerrado) rg.forEach(function (r) {
+        for (var t = aMin(r[0]); t + paso <= aMin(r[1]); t += paso) {
+          if (ocup.some(function (o) { return t < o[1] && t + paso > o[0]; })) continue;
+          var paso2 = f < hoy() || (ahoraMin >= 0 && t < ahoraMin);
+          if (!paso2) libres++;
+          filas.push({ t: t, tipo: paso2 ? "paso" : "libre" });
+        }
+      });
+      filas.sort(function (a, b) { return a.t - b.t || (a.tipo === "cita" ? -1 : 1); });
+      $("sec").innerHTML = '<div class="cabeza"><h2>Agenda</h2><button class="btn btn-p" id="btnNueva">+ Nueva cita</button><button class="btn btn-g" id="btnEnlace">🔗 Enlace de citas</button>' + (conBloqueos ? '<button class="btn btn-g" id="btnBloqVarias">⛔ Bloquear horas</button>' : "") + "</div>" +
+        '<div class="ag-nav"><button type="button" class="btn btn-g" id="agAnt" aria-label="Día anterior">‹</button><div class="ag-dia"><b>' + esc(fecha(f)) + "</b>" + (f === hoy() ? "<small>Hoy</small>" : '<button type="button" class="btn-link" id="agHoy">Ir a hoy</button>') + '</div><input type="date" id="agFecha" value="' + esc(f) + '" aria-label="Elegir día"><button type="button" class="btn btn-g" id="agSig" aria-label="Día siguiente">›</button></div>' +
+        '<div class="cifras"><div class="cifra"><b>' + citas.length + '</b><span>Citas</span></div><div class="cifra"><b>' + libres + '</b><span>Horas libres</span></div><div class="cifra"><b>' + bloqueos.length + "</b><span>Bloqueos</span></div></div>" +
+        (cerrado ? '<p class="nota centro">' + (rg.length ? "Este día está marcado sin atención (Configuración › días sin atención)." : "Este día no atiendes según tu horario.") + "</p>" : "") +
+        '<div class="agenda" id="agLista">' + (filas.length ? "" : '<div class="vacio">Sin citas para este día.</div>') + "</div>" +
+        '<p class="nota centro">Toca «+ Agendar» en una hora libre para guardar la cita de quien llamó' + (conBloqueos ? ", o «⛔» para bloquearla" : "") + ". Desliza a los lados para cambiar de día.</p>";
+      var lista = $("agLista");
+      filas.forEach(function (r) {
+        var d = document.createElement("div");
+        if (r.tipo === "cita") { pintarCitas(d, [r.c], false); d.className = "ag-cita"; }
+        else if (r.tipo === "bloq") { d.className = "ag-fila ag-bloq"; d.innerHTML = '<div class="hora">' + esc(r.b.desde) + "<small>hasta " + esc(r.b.hasta) + '</small></div><div class="quien"><b>⛔ Bloqueado</b><span>' + esc(r.b.motivo || "Sin atención") + '</span></div><div class="acciones"><button type="button" class="btn btn-peq btn-g" data-ag="quitar" data-id="' + esc(r.b.id) + '">Quitar bloqueo</button></div>'; }
+        else if (r.tipo === "libre") { d.className = "ag-fila ag-libre"; d.innerHTML = '<div class="hora">' + aHora(r.t) + '</div><div class="quien"><b>Libre</b></div><div class="acciones"><button type="button" class="btn btn-peq btn-p" data-ag="nueva" data-h="' + aHora(r.t) + '">+ Agendar</button>' + (conBloqueos ? '<button type="button" class="btn btn-peq btn-g" data-ag="bloquear" data-h="' + aHora(r.t) + '" aria-label="Bloquear ' + aHora(r.t) + '">⛔</button>' : "") + "</div>"; }
+        else { d.className = "ag-fila ag-paso"; d.innerHTML = '<div class="hora">' + aHora(r.t) + '</div><div class="quien"><span>Hora pasada</span></div>'; }
+        lista.appendChild(d);
+      });
+      lista.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-ag]"); if (!b) return;
+        var a = b.getAttribute("data-ag");
+        if (a === "nueva") return modalCita(null, { fecha: f, hora: b.getAttribute("data-h") });
+        if (a === "bloquear") { var h = b.getAttribute("data-h"); return bloquearHoras(f, h, aHora(aMin(h) + paso)); }
+        if (a === "quitar") return confirmar("¿Quitar este bloqueo? La hora vuelve a estar libre para los pacientes.", "Sí, quitar").then(function (si) {
+          if (si) seguro(pedir("quitarBloqueo", { id: b.getAttribute("data-id") }).then(function (r) { O.aviso(r.ok ? "Bloqueo quitado." : r.mensaje, r.ok ? "ok" : "error"); if (r.ok) ir("agenda"); }));
+        });
+      });
+      var mover = function (n) { S.diaAgenda = O.sumarDias(f, n); ir("agenda"); };
+      $("agAnt").onclick = function () { mover(-1); }; $("agSig").onclick = function () { mover(1); };
+      if ($("agHoy")) $("agHoy").onclick = function () { S.diaAgenda = hoy(); ir("agenda"); };
+      $("agFecha").onchange = function () { if (/^\d{4}-\d{2}-\d{2}$/.test(this.value)) { S.diaAgenda = this.value; ir("agenda"); } };
+      $("btnNueva").onclick = function () { modalCita(null, { fecha: f }); };
+      $("btnEnlace").onclick = enlaceCitas;
+      if ($("btnBloqVarias")) $("btnBloqVarias").onclick = function () { bloquearHoras(f, "", ""); };
+      var x0 = null, y0 = null;
+      lista.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+      lista.addEventListener("touchend", function (e) {
+        if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+        if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) mover(dx < 0 ? 1 : -1);
+      }, { passive: true });
+    });
+  }
+  function bloquearHoras(f, desde, hasta) {
+    var cuerpo = '<div class="campo"><label class="et" for="bFecha">Día</label><input type="date" id="bFecha" value="' + esc(f) + '"></div>' +
+      '<div class="fila2"><div class="campo"><label class="et" for="bDesde">Desde</label><input type="time" id="bDesde" step="300" value="' + esc(desde) + '"></div><div class="campo"><label class="et" for="bHasta">Hasta</label><input type="time" id="bHasta" step="300" value="' + esc(hasta) + '"></div></div>' +
+      '<div class="campo"><label class="et" for="bMotivo">Motivo (solo lo ves tú)</label><input id="bMotivo" maxlength="120" placeholder="Reunión, emergencia, almuerzo…"></div><p class="nota">Esas horas no salen libres en la página de citas.</p>';
+    ventana("⛔ Bloquear horas", cuerpo, [{ t: "Volver" }, { t: "Bloquear", cls: "btn-p", fn: function (cerrar, b, v) {
+      var q = function (s) { return v.querySelector(s).value; };
+      if (!q("#bFecha") || !q("#bDesde") || !q("#bHasta")) return O.aviso("Elige el día y las horas.", "error");
+      if (q("#bHasta") <= q("#bDesde")) return O.aviso("La hora «hasta» debe ser después de «desde».", "error");
+      ocupado(b, true);
+      seguro(pedir("guardarBloqueo", { fecha: q("#bFecha"), desde: q("#bDesde"), hasta: q("#bHasta"), motivo: q("#bMotivo").trim() }).then(function (r) {
+        ocupado(b, false); if (!r.ok) return O.aviso(r.mensaje, "error");
+        cerrar(); O.aviso("Horas bloqueadas.", "ok"); S.diaAgenda = q("#bFecha"); ir("agenda");
+      }).catch(function (e) { ocupado(b, false); throw e; }));
+    } }]);
   }
 
   /* ================= Pacientes (se arman solos con las citas) ================= */
@@ -477,9 +578,11 @@
       var val = {}, desc = {};
       (r.datos || []).forEach(function (x) { val[x.clave] = String(x.valor || "").replace(/^'/, ""); desc[x.clave] = x.descripcion; });
       Object.assign(S.conf, val);
-      var et = function (k) { return desc[k] || k; };
+      var ETIQ = { citas_confirmar_solas: "Confirmar solas las citas que llegan por la página" }; // 1.4.0: hojas viejas aún sin esta fila
+      var et = function (k) { return desc[k] || ETIQ[k] || k; };
       var campo = function (s) {
         var p = s.split(":"), k = p[0], t = p[1] || "text", v = val[k] || "", id = "k_" + k, ay = AYUDA[k] ? "<small>" + esc(AYUDA[k]) + "</small>" : "";
+        if (t === "si0") return '<label class="recordar"><input type="checkbox" data-k="' + k + '"' + (/^s[ií]$/i.test(String(v).trim()) ? " checked" : "") + "> " + esc(et(k)) + "</label>" + ay; // 1.4.0: apagado salvo «sí»
         if (t === "si") return '<label class="recordar"><input type="checkbox" data-k="' + k + '"' + (String(v).toLowerCase() === "no" ? "" : " checked") + "> " + esc(et(k)) + "</label>";
         if (t === "area") return '<div class="campo"><label class="et" for="' + id + '">' + esc(et(k)) + '</label><textarea id="' + id + '" data-k="' + k + '">' + esc(v) + "</textarea>" + ay + "</div>";
         return '<div class="campo"><label class="et" for="' + id + '">' + esc(et(k)) + '</label><input id="' + id + '" data-k="' + k + '" ' + (t === "num" ? 'inputmode="numeric"' : "") + ' value="' + esc(v) + '">' + ay + "</div>";

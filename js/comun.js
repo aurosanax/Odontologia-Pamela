@@ -26,7 +26,7 @@
       privacidad: "Tus datos se usan solo para gestionar tu cita y se manejan de forma confidencial.",
       horario_1: "09:00-13:00, 15:00-18:00", horario_2: "09:00-13:00, 15:00-18:00", horario_3: "09:00-13:00, 15:00-18:00",
       horario_4: "09:00-13:00, 15:00-18:00", horario_5: "09:00-13:00, 15:00-18:00", horario_6: "09:00-13:00", horario_7: "",
-      citas_activas: "sí", cita_minutos: "30", cita_dias_adelante: "30", cita_anticipacion_horas: "2", dias_cerrados: "",
+      citas_activas: "sí", citas_confirmar_solas: "no", cita_minutos: "30", cita_dias_adelante: "30", cita_anticipacion_horas: "2", dias_cerrados: "",
       cita_texto_confirmada: "Recibimos tu solicitud. Te confirmaremos la cita por WhatsApp.", zona_horaria: "America/Guayaquil"
     },
     servicios: [

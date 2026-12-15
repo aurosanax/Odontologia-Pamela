@@ -1,5 +1,5 @@
 /**
- * ODONTOLOGIA · Script del consultorio · v1.1.0
+ * ODONTOLOGIA · Script del consultorio · v1.4.0 (agenda fácil: disponibilidad de varios días, «Mi cita», confirmar solas, bloquear horas)
  * Proyecto de Apps Script: «ODONTOLOGIA PAMELA» (el nombre del script NO se cambia).
  *
  * CÓMO SE USA
@@ -15,7 +15,7 @@
  * - Si falta una columna, el script la agrega sola al final (no reordena nada).
  * - Claves con SHA-256 + sal, sesión con vencimiento, roles y bitácora.
  */
-var VERSION = "1.1.0";
+var VERSION = "1.4.0";
 var HOJAS = {
   Configuracion: ["clave", "valor", "descripcion"],
   Servicios: ["id", "nombre", "descripcion", "precio", "duracion_min", "foto", "foto_movil", "orden", "activo", "creado"],
@@ -25,6 +25,7 @@ var HOJAS = {
   Citas: ["id", "creada", "fecha", "hora", "duracion_min", "servicio_id", "servicio", "nombre", "celular", "correo", "nota", "estado", "origen", "motivo", "actualizado", "actualizado_por", "recordado"],
   Usuarios: ["usuario", "nombre", "rol", "sal", "hash", "activo", "creado", "ultimo_ingreso"],
   Papelera: ["id", "fecha", "usuario", "pestana", "registro_id", "resumen", "datos"],
+  Bloqueos: ["id", "fecha", "desde", "hasta", "motivo", "activo", "creado", "usuario"], // 1.4.0: horas sueltas sin atención (se crea sola)
   Bitacora: ["fecha", "usuario", "accion", "detalle"]
 };
 var EDITABLES = { Servicios: "SER", Especialidades: "ESP", Promociones: "PRO", Resenas: "RES" };
@@ -74,6 +75,7 @@ var CONFIG_INICIAL = [
   ["horario_6", "09:00-13:00", "Sábado"],
   ["horario_7", "", "Domingo"],
   ["citas_activas", "sí", "Recibir citas en línea (sí / no)"],
+  ["citas_confirmar_solas", "no", "Confirmar solas las citas que llegan por la página (sí / no)"],
   ["cita_minutos", "30", "Duración normal de una cita (minutos)"],
   ["cita_dias_adelante", "30", "Cuántos días adelante se puede agendar"],
   ["cita_anticipacion_horas", "2", "Horas mínimas de anticipación para agendar"],
@@ -105,6 +107,7 @@ function doGet(e) {
   try {
     if (p.accion === "publico") return salida(publico());
     if (p.accion === "horas") return salida({ ok: true, datos: horasLibres(p.fecha, p.servicio_id, "") });
+    if (p.accion === "disponibilidad") return salida(disponibilidad(p.servicio_id)); // 1.4.0: todos los días y horas en una sola llamada
     if (p.accion === "estado") return salida(estado());
     return salida({ ok: true, version: VERSION, sistema: "ODONTOLOGIA" });
   } catch (err) { return error(err); }
@@ -118,6 +121,9 @@ function doPost(e) {
   try {
     switch (d.accion) {
       case "crearCita": return salida(crearCitaPublica(d));
+      case "miCita": return salida(miCita(d)); // 1.4.0: el paciente ve su cita con código + celular
+      case "cancelarMiCita": return salida(cancelarMiCita(d));
+      case "cambiarMiCita": return salida(cambiarMiCita(d));
       case "instalar": return salida(instalar(d));
       case "login": return salida(login(d));
     }
@@ -155,6 +161,9 @@ var ACCIONES = {
   usuarios: { roles: DUENO, fn: function () { return { ok: true, datos: filas("Usuarios").map(function (x) { return { usuario: x.usuario, nombre: x.nombre, rol: x.rol, activo: x.activo, ultimo_ingreso: x.ultimo_ingreso }; }) }; } },
   guardarUsuario: { roles: DUENO, fn: guardarUsuario },
   cambiarClave: { roles: TODOS, fn: cambiarClave },
+  bloqueos: { roles: TODOS, fn: listarBloqueos }, // 1.4.0
+  guardarBloqueo: { roles: TODOS, fn: guardarBloqueo },
+  quitarBloqueo: { roles: TODOS, fn: quitarBloqueo },
   bitacora: { roles: DUENO, fn: function () { return { ok: true, datos: filas("Bitacora").reverse().slice(0, 400) }; } },
   cerrar: { roles: TODOS, fn: function (d) { CacheService.getScriptCache().remove("t_" + d.token); return { ok: true }; } }
 };
@@ -335,7 +344,11 @@ function duracionServicio(id) {
   return s ? { dur: num(s.duracion_min, base) || base, nombre: sinApostrofe(s.nombre) } : { dur: base, nombre: "" };
 }
 /* Horas libres de un día. interno=true (panel): no aplica anticipación ni días adelante. */
-function horasLibres(fecha, servicioId, ignorarId, interno) {
+function bloqueosDe(fecha, todos) {
+  return (todos || filas("Bloqueos")).filter(function (b) { return sn(b.activo) && (!fecha || b.fecha === fecha) && aMin(b.hasta) > aMin(b.desde); });
+}
+/* 1.4.0: «pre» trae citas y bloqueos ya leídos (disponibilidad de muchos días con una sola lectura de la hoja). */
+function horasLibres(fecha, servicioId, ignorarId, interno, pre) {
   if (!instalado() || !/^\d{4}-\d{2}-\d{2}$/.test(fecha || "")) return [];
   var c = cfg(), h = hoy();
   if (!interno) {
@@ -343,12 +356,14 @@ function horasLibres(fecha, servicioId, ignorarId, interno) {
     if (fecha < h || fecha > sumarDias(h, num(c.cita_dias_adelante, 30))) return [];
   }
   if (String(c.dias_cerrados || "").indexOf(fecha) >= 0) return [];
-  var paso = Math.max(5, num(c.cita_minutos, 30)), dur = duracionServicio(servicioId).dur;
-  var ocupadas = filas("Citas").filter(function (r) { return r.fecha === fecha && r.estado !== "Cancelada" && r.id !== ignorarId; })
-    .map(function (r) { var i = aMin(r.hora); return [i, i + (num(r.duracion_min, paso) || paso)]; });
+  pre = pre || {};
+  var paso = Math.max(5, num(c.cita_minutos, 30)), dur = pre.dur || duracionServicio(servicioId).dur;
+  var ocupadas = (pre.citas || filas("Citas")).filter(function (r) { return r.fecha === fecha && r.estado !== "Cancelada" && r.id !== ignorarId; })
+    .map(function (r) { var i = aMin(r.hora); return [i, i + (num(r.duracion_min, paso) || paso)]; })
+    .concat(bloqueosDe(fecha, pre.bloqueos).map(function (b) { return [aMin(b.desde), aMin(b.hasta)]; }));
   var minimo = -1;
   if (fecha === h) {
-    var a = Utilities.formatDate(new Date(), zona(), "HH:mm");
+    var a = pre.ahoraHM || Utilities.formatDate(new Date(), zona(), "HH:mm");
     minimo = aMin(a) + (interno ? 0 : num(c.cita_anticipacion_horas, 2) * 60);
   }
   var out = [];
@@ -361,6 +376,22 @@ function horasLibres(fecha, servicioId, ignorarId, interno) {
   });
   return out;
 }
+/* 1.4.0 · Disponibilidad de todos los días que se pueden agendar: { "2026-12-15": ["09:00", …], … }.
+   Solo trae días con atención; un día lleno llega con lista vacía. Una sola lectura de Citas y Bloqueos. */
+function disponibilidad(servicioId) {
+  if (!instalado()) return { ok: true, instalado: false, dias: {} };
+  var c = cfg(), h = hoy(), out = {};
+  if (!sn(c.citas_activas)) return { ok: true, activas: false, dias: {}, hoy: h, version: VERSION };
+  var n = Math.max(1, Math.min(120, num(c.cita_dias_adelante, 30)));
+  var pre = { citas: filas("Citas"), bloqueos: filas("Bloqueos"), dur: duracionServicio(servicioId).dur, ahoraHM: Utilities.formatDate(new Date(), zona(), "HH:mm") };
+  for (var i = 0; i <= n; i++) {
+    var f = sumarDias(h, i);
+    if (!rangos(c["horario_" + diaSemana(f)]).length || String(c.dias_cerrados || "").indexOf(f) >= 0) continue;
+    out[f] = horasLibres(f, servicioId, "", false, pre);
+  }
+  return { ok: true, activas: true, dias: out, hoy: h, confirmar_solas: confirmarSolas(), version: VERSION };
+}
+function confirmarSolas() { return /^s[ií]$/i.test(String(cfg().citas_confirmar_solas || "").trim()); }
 function crearCitaPublica(d) {
   if (!instalado()) return { ok: false, mensaje: "La agenda aún no está lista." };
   if (d.sitio_web) return { ok: true, id: "OK" }; // campo trampa para robots
@@ -374,9 +405,77 @@ function crearCitaPublica(d) {
   if (pend >= 3) return { ok: false, mensaje: "Ya tienes citas por atender. Escríbenos por WhatsApp para otra." };
   var s = duracionServicio(d.servicio_id), id = codigo("C");
   agregar("Citas", { id: id, creada: ahora(), fecha: d.fecha, hora: d.hora, duracion_min: String(s.dur), servicio_id: limpio(d.servicio_id, 40), servicio: limpio(s.nombre || d.servicio, 80),
-    nombre: limpio(nombre, 100), celular: limpio(cel, 20), correo: limpio(d.correo, 100), nota: limpio(d.nota, 400), estado: "Pendiente", origen: "Web", motivo: "", actualizado: ahora(), actualizado_por: "paciente" });
-  bitacora("paciente", "cita nueva", id + " · " + d.fecha + " " + d.hora + " · " + nombre);
-  return { ok: true, id: id, fecha: d.fecha, hora: d.hora, servicio: s.nombre };
+    nombre: limpio(nombre, 100), celular: limpio(cel, 20), correo: limpio(d.correo, 100), nota: limpio(d.nota, 400), estado: confirmarSolas() ? "Confirmada" : "Pendiente", origen: "Web", motivo: "", actualizado: ahora(), actualizado_por: "paciente" });
+  bitacora("paciente", "cita nueva", id + " · " + d.fecha + " " + d.hora + " · " + nombre + (confirmarSolas() ? " · confirmada sola" : ""));
+  return { ok: true, id: id, fecha: d.fecha, hora: d.hora, servicio: s.nombre, estado: confirmarSolas() ? "Confirmada" : "Pendiente" };
+}
+
+/* ======================= 1.4.0 · «Mi cita» (el paciente, sin usuario: código + celular) ======================= */
+function citaDelPaciente(d) {
+  var id = String(d.id || "").trim().toUpperCase(), cel = clavePaciente(d.celular);
+  if (!/^C-\d{6}-[A-Z0-9]{5}$/.test(id) || !cel) return { error: "Escribe el código de tu cita (ej. C-261215-7K2PQ) y tu celular." };
+  var c = CacheService.getScriptCache(), k = "mc_" + cel, n = Number(c.get(k) || 0);
+  if (n >= 12) return { error: "Muchos intentos seguidos. Espera unos minutos o escríbenos por WhatsApp." };
+  var r = buscar("Citas", "id", id);
+  if (!r || clavePaciente(r.celular) !== cel) { c.put(k, String(n + 1), 600); return { error: "No encontramos una cita con ese código y ese celular." }; }
+  return { r: r };
+}
+function puedeCambiar(r) {
+  if (r.estado !== "Pendiente" && r.estado !== "Confirmada") return false;
+  var h = hoy(); if (r.fecha < h) return false;
+  if (r.fecha > h) return true;
+  return aMin(r.hora) - aMin(Utilities.formatDate(new Date(), zona(), "HH:mm")) >= num(cfg().cita_anticipacion_horas, 2) * 60;
+}
+function citaPublica(r) {
+  return { id: r.id, fecha: r.fecha, hora: r.hora, servicio: sinApostrofe(r.servicio) || "Consulta o valoración general", servicio_id: r.servicio_id,
+    estado: r.estado, nombre: sinApostrofe(r.nombre).split(/\s+/)[0], puede_cambiar: puedeCambiar(r) };
+}
+function miCita(d) {
+  if (!instalado()) return { ok: false, mensaje: "La agenda aún no está lista." };
+  var x = citaDelPaciente(d); if (x.error) return { ok: false, mensaje: x.error };
+  return { ok: true, cita: citaPublica(x.r) };
+}
+function cancelarMiCita(d) {
+  if (!instalado()) return { ok: false, mensaje: "La agenda aún no está lista." };
+  var x = citaDelPaciente(d); if (x.error) return { ok: false, mensaje: x.error };
+  var r = x.r;
+  if (r.estado === "Cancelada") return { ok: true, cita: citaPublica(r), ya: true };
+  if (!puedeCambiar(r)) return { ok: false, mensaje: "Esta cita ya no se puede cancelar desde aquí. Escríbenos por WhatsApp." };
+  cambiar("Citas", r._fila, { estado: "Cancelada", motivo: limpio("Cancelada por el paciente" + (d.motivo ? ": " + d.motivo : ""), 200), actualizado: ahora(), actualizado_por: "paciente" });
+  bitacora("paciente", "cita cancelada", r.id + " · " + r.fecha + " " + r.hora + " · " + sinApostrofe(r.nombre));
+  r.estado = "Cancelada";
+  return { ok: true, cita: citaPublica(r) };
+}
+function cambiarMiCita(d) {
+  if (!instalado()) return { ok: false, mensaje: "La agenda aún no está lista." };
+  var x = citaDelPaciente(d); if (x.error) return { ok: false, mensaje: x.error };
+  var r = x.r;
+  if (!puedeCambiar(r)) return { ok: false, mensaje: "Esta cita ya no se puede cambiar desde aquí. Escríbenos por WhatsApp." };
+  if (horasLibres(d.fecha, r.servicio_id, r.id).indexOf(d.hora) < 0) return { ok: false, ocupada: true, mensaje: "Esa hora ya no está libre. Elige otra, por favor." };
+  var antes = r.fecha + " " + r.hora, est = confirmarSolas() ? "Confirmada" : "Pendiente";
+  cambiar("Citas", r._fila, { fecha: d.fecha, hora: d.hora, estado: est, recordado: "", actualizado: ahora(), actualizado_por: "paciente" });
+  bitacora("paciente", "cita cambiada", r.id + " · " + antes + " → " + d.fecha + " " + d.hora + " · " + sinApostrofe(r.nombre));
+  r.fecha = d.fecha; r.hora = d.hora; r.estado = est;
+  return { ok: true, cita: citaPublica(r) };
+}
+
+/* ======================= 1.4.0 · Bloquear horas sueltas (panel) ======================= */
+function listarBloqueos(d) {
+  var l = bloqueosDe("").filter(function (b) { return (!d.desde || b.fecha >= d.desde) && (!d.hasta || b.fecha <= d.hasta); });
+  return { ok: true, datos: l.map(limpiarObj).map(function (b) { b.motivo = sinApostrofe(b.motivo); return b; }) };
+}
+function guardarBloqueo(d, u) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.fecha || "") || aMin(d.desde) < 0 || aMin(d.hasta) <= aMin(d.desde)) return { ok: false, mensaje: "Elige el día y una hora de inicio menor que la de fin." };
+  var id = codigo("B");
+  agregar("Bloqueos", { id: id, fecha: d.fecha, desde: aHora(aMin(d.desde)), hasta: aHora(aMin(d.hasta)), motivo: limpio(d.motivo, 120), activo: "sí", creado: ahora(), usuario: u.usuario });
+  bitacora(u.usuario, "hora bloqueada", id + " · " + d.fecha + " " + d.desde + "-" + d.hasta + (d.motivo ? " · " + d.motivo : ""));
+  return { ok: true, id: id };
+}
+function quitarBloqueo(d, u) {
+  var r = buscar("Bloqueos", "id", d.id); if (!r) return { ok: false, mensaje: "Ese bloqueo ya no existe. Toca Actualizar." };
+  cambiar("Bloqueos", r._fila, { activo: "no" });
+  bitacora(u.usuario, "bloqueo quitado", r.id + " · " + r.fecha + " " + r.desde + "-" + r.hasta);
+  return { ok: true };
 }
 
 /* ======================= Instalación y acceso ======================= */
@@ -516,6 +615,8 @@ function guardarCita(d, u) {
     var i = aMin(x.hora), f = i + (num(x.duracion_min, 30) || 30); return ini < f && ini + dur > i;
   })[0];
   if (otro && !d.forzar) return { ok: false, conflicto: true, mensaje: "A esa hora ya está la cita de " + sinApostrofe(otro.nombre) + " (" + otro.hora + "). ¿Guardar de todos modos?" };
+  var bl = bloqueosDe(d.fecha).filter(function (b) { return ini < aMin(b.hasta) && ini + dur > aMin(b.desde); })[0]; // 1.4.0
+  if (bl && !d.forzar) return { ok: false, conflicto: true, mensaje: "Esa hora está bloqueada (" + bl.desde + "–" + bl.hasta + (bl.motivo ? " · " + sinApostrofe(bl.motivo) : "") + "). ¿Guardar de todos modos?" };
   var datos = { fecha: d.fecha, hora: aHora(ini), duracion_min: String(dur), servicio_id: limpio(d.servicio_id, 40), servicio: limpio(s.nombre || d.servicio, 80),
     nombre: limpio(d.nombre, 100), celular: limpio(String(d.celular || "").replace(/[^\d+]/g, ""), 20), correo: limpio(d.correo, 100), nota: limpio(d.nota, 400), actualizado: ahora(), actualizado_por: u.usuario };
   if (d.id) {
@@ -644,6 +745,7 @@ function guardarConfig(d, u) {
     else if (k === "dias_cerrados") v = (String(v || "").match(/\d{4}-\d{2}-\d{2}/g) || []).join(", ");
     else if (/^(cita_|intentos_)/.test(k) && k !== "cita_texto_confirmada") v = String(Math.max(0, Math.round(num(v, 0))));
     else if (k === "citas_activas") v = sn(v) ? "sí" : "no";
+    else if (k === "citas_confirmar_solas") v = /^s[ií]$/i.test(String(v || "").trim()) ? "sí" : "no"; // 1.4.0: apagado salvo «sí»
     else v = limpio(v, 2000);
     if (v === null) return;
     if (actuales[k]) { if (String(actuales[k].valor) !== String(v)) { cambiar("Configuracion", actuales[k]._fila, { valor: v }); cambios.push(k); } }
