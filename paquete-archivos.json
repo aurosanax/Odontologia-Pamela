@@ -51,6 +51,14 @@
   "iconos/apple-touch-icon.png",
   "iconos/icono-192.png",
   "iconos/icono-32.png",
-  "iconos/icono-512.png"
+  "iconos/icono-512.png",
+  "img/cambio/caries-antes.svg",
+  "img/cambio/caries-despues.svg",
+  "img/cambio/blanqueamiento-antes.svg",
+  "img/cambio/blanqueamiento-despues.svg",
+  "img/cambio/ortodoncia-antes.svg",
+  "img/cambio/ortodoncia-despues.svg",
+  "img/cambio/implante-antes.svg",
+  "img/cambio/implante-despues.svg"
  ]
 }

@@ -1,4 +1,4 @@
-/* ODONTOLOGIA · páginas del paciente (inicio y servicios) · v1.0.0
+/* ODONTOLOGIA · páginas del paciente (inicio y servicios) · v1.4.1 («Abierto ahora», «Mira el cambio», «Visítanos» con mapa que sale solo) · v1.0.0
    Todo sale de la configuración del panel. Lo que está vacío no se muestra. */
 (function () {
   "use strict";
@@ -50,17 +50,126 @@
     if (waLink || c.telefono) pie.push('<div><span class="ico">💬</span><b>' + esc(c.telefono || ("+" + O.soloNum(c.whatsapp))) + "</b>" + (waLink ? '<a href="' + esc(waLink) + '" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>' : "") + "</div>");
     if (hor.length) pie.push('<div><span class="ico">🕘</span><b>Horario de atención</b>' + hor.map(function (h) { return esc(h.dias) + ": " + esc(h.horas); }).join("<br>") + "</div>");
     $("pieContacto").innerHTML = '<div class="in">' + pie.join("") + "</div>";
-    var emb = /^https:\/\/(www\.)?google\.[a-z.]+\/maps\/embed\?/i.test(c.mapa_embed || "") ? c.mapa_embed : "";
-    $("mapa").innerHTML = emb ? '<iframe src="' + esc(emb) + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mapa del consultorio" allowfullscreen></iframe>' : "";
-    ver($("mapa"), !!emb);
-    $("mapaBoton").innerHTML = url(c.mapa_enlace) ? '<a class="boton b-cita" href="' + esc(url(c.mapa_enlace)) + '" target="_blank" rel="noopener">📍 Cómo llegar con GPS</a>' : "";
-    ver($("mapaBoton"), !!url(c.mapa_enlace));
+    var M = mapaDe(c), sv = $("secVisitanos");
+    if (sv) { // 1.4.1 · inicio: sección «Visítanos» (el mapa suelto de abajo se oculta)
+      $("visitanos").innerHTML = M.embed ? visitanos(c, M, hor) : "";
+      ver(sv, !!M.embed); ver($("mapa"), false); ver($("mapaBoton"), false);
+    } else {
+      $("mapa").innerHTML = M.embed ? iframeMapa(M.embed) : "";
+      ver($("mapa"), !!M.embed);
+      $("mapaBoton").innerHTML = M.ruta ? '<a class="boton b-cita" href="' + esc(M.ruta) + '" target="_blank" rel="noopener">📍 Cómo llegar</a>' : "";
+      ver($("mapaBoton"), !!M.ruta);
+    }
+    abiertoAhora(c);
     $("legal").innerHTML = (c.aviso_legal ? "<h4>Aviso legal</h4><p>" + esc(c.aviso_legal) + "</p>" : "") +
       (c.privacidad ? "<h4>Privacidad</h4><p>" + esc(c.privacidad) + "</p>" : "") +
       "<p>&copy; " + new Date().getFullYear() + " " + esc(c.consultorio) + ". Todos los derechos reservados.</p>";
     $("fWa").href = waLink || "#"; ver($("fWa"), !!waLink);
     ver($("fCita"), citasEnLinea(c));
   }
+  /* ======================= 1.4.1 · mapa que sale solo con la dirección ======================= */
+  function mapaDe(c) {
+    var emb = /^https:\/\/(www\.)?google\.[a-z.]+\/maps\/embed\?/i.test(c.mapa_embed || "") ? c.mapa_embed : "";
+    var en = url(c.mapa_enlace), q = "";
+    var m = /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/.exec(en) || /[?&](?:q|query|destination|ll)=(-?\d{1,2}\.\d+)(?:,|%2C)(-?\d{1,3}\.\d+)/i.exec(en);
+    if (m) q = m[1] + "," + m[2];
+    else if (String(c.direccion || "").trim()) q = [c.direccion, c.ciudad].filter(function (x) { return String(x || "").trim(); }).join(", ");
+    if (!emb && q) emb = "https://www.google.com/maps?q=" + encodeURIComponent(q) + "&z=16&output=embed";
+    return { embed: emb, ruta: en || (q ? "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(q) : "") };
+  }
+  function iframeMapa(src) { return '<iframe src="' + esc(src) + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mapa del consultorio" allowfullscreen></iframe>'; }
+  function visitanos(c, M, hor) {
+    return '<div class="vis-texto"><small>UBICACIÓN</small><h2>Visítanos</h2>' +
+      (c.direccion ? "<p>📍 " + esc([c.direccion, c.ciudad].filter(Boolean).join(", ")) + "</p>" : "") +
+      (hor.length ? "<p>🕘 " + hor.map(function (h) { return esc(h.dias) + ": " + esc(h.horas); }).join("<br>") + "</p>" : "") +
+      '<p class="vis-ayuda">Mueve el mapa, acércalo y toca el botón para abrir la ruta desde donde estás.</p>' +
+      (M.ruta ? '<a class="boton b-blanco" href="' + esc(M.ruta) + '" target="_blank" rel="noopener">📍 Cómo llegar</a>' : "") +
+      '</div><div class="vis-mapa">' + iframeMapa(M.embed) + "</div>";
+  }
+
+  /* ======================= 1.4.1 · «Abierto ahora» con el horario del panel ======================= */
+  var relojAbierto = null;
+  function abiertoAhora(c) {
+    var caja = document.getElementById("abiertoAhora");
+    if (!caja) { caja = document.createElement("div"); caja.id = "abiertoAhora"; caja.className = "abierto-ahora oculto"; $("cabecera").parentNode.appendChild(caja); }
+    var pinta = function () {
+      var zona = c.zona_horaria || "America/Guayaquil", f = O.hoyEn(zona), ahora;
+      try { ahora = new Intl.DateTimeFormat("en-GB", { timeZone: zona, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date()).replace(/^24/, "00"); }
+      catch (e) { var d = new Date(); ahora = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
+      var min = function (h) { var p = String(h).split(":"); return +p[0] * 60 + +p[1]; }, t = min(ahora);
+      var abre = function (fe) { return String(c.dias_cerrados || "").indexOf(fe) >= 0 ? [] : O.rangos(c["horario_" + O.diaSemana(fe)]); };
+      var hoyR = abre(f), txt = "", cls = "";
+      for (var i = 0; i < hoyR.length; i++) if (t >= min(hoyR[i][0]) && t < min(hoyR[i][1])) { txt = "Abierto ahora · cierra a las " + hoyR[i][1]; cls = "si"; break; }
+      if (!txt) {
+        var luego = hoyR.filter(function (r) { return min(r[0]) > t; })[0];
+        if (luego) txt = "Cerrado · abre hoy a las " + luego[0];
+        else for (var k = 1; k <= 7 && !txt; k++) {
+          var fk = O.sumarDias(f, k), rk = abre(fk);
+          if (rk.length) txt = "Cerrado · abre " + (k === 1 ? "mañana" : "el " + O.DIAS[O.diaSemana(fk)].toLowerCase()) + " a las " + rk[0][0];
+        }
+        cls = "no";
+      }
+      caja.className = "abierto-ahora " + cls + (txt ? "" : " oculto");
+      caja.innerHTML = txt ? "<span><i></i>" + esc(txt) + "</span>" : "";
+    };
+    pinta(); clearInterval(relojAbierto); relojAbierto = setInterval(pinta, 60000);
+  }
+
+  /* ======================= 1.4.1 · «Mira el cambio»: antes y después ilustrado =======================
+     Sale solo con los tratamientos que el consultorio ofrece (por el nombre de sus servicios).
+     Imágenes: img/cambio/<tratamiento>-antes.svg y -despues.svg (dibujos provisionales). Para usar imágenes
+     propias con el mismo nombre en .webp, cambiar SOLO la línea IMG_CAMBIO. */
+  var IMG_CAMBIO = "svg";
+  var TRATAMIENTOS = [
+    { k: "caries", n: "Caries → resina", re: /caries|resina|restaura|odontolog[ií]a general|preventiv/i, t: "Retiramos la caries y restauramos el diente con resina de un color parecido al natural.", l: ["Con anestesia local si hace falta", "Color similar al de tu diente", "Generalmente en una cita"] },
+    { k: "blanqueamiento", n: "Blanqueamiento", re: /blanque|est[eé]tica|carilla/i, t: "Aclara el tono de los dientes de forma controlada, después de revisar que dientes y encías estén sanos.", l: ["Previa valoración", "El resultado varía en cada caso", "Con cuidados indicados por el profesional"] },
+    { k: "ortodoncia", n: "Ortodoncia", re: /ortodon|bracket|alineador/i, t: "Brackets o alineadores mueven los dientes poco a poco para alinearlos y mejorar la mordida.", l: ["Plan personalizado", "Controles periódicos", "La duración depende de cada caso"] },
+    { k: "implante", n: "Implante", re: /implant|rehabilit|pr[oó]tesis|corona/i, t: "Un implante de titanio reemplaza la raíz del diente perdido y sobre él se coloca una corona.", l: ["Requiere valoración y radiografías", "Se ve y funciona como un diente", "El tiempo depende de cada caso"] }
+  ];
+  var CAMBIO = { lista: [], k: "", p: 50, anim: 0 };
+  function miraElCambio(D) {
+    var sec = $("secCambio"); if (!sec) return;
+    var c = D.config;
+    CAMBIO.lista = TRATAMIENTOS.map(function (t) {
+      var s = D.servicios.filter(function (x) { return t.re.test((x.nombre || "") + " " + (x.descripcion || "")); })[0];
+      return s ? { t: t, s: s } : null;
+    }).filter(Boolean);
+    ver(sec, CAMBIO.lista.length > 0);
+    if (!CAMBIO.lista.length) return;
+    if (!CAMBIO.lista.some(function (x) { return x.t.k === CAMBIO.k; })) CAMBIO.k = CAMBIO.lista[0].t.k;
+    var x = CAMBIO.lista.filter(function (y) { return y.t.k === CAMBIO.k; })[0], t = x.t, img = function (f) { return "img/cambio/" + t.k + "-" + f + "." + IMG_CAMBIO; };
+    var wa = O.wa(c.whatsapp, "Hola, quiero información sobre " + x.s.nombre.toLowerCase() + ".");
+    var agendar = citasEnLinea(c) ? '<a class="boton b-cita" href="cita.html?s=' + encodeURIComponent(x.s.id) + '">Agendar este tratamiento</a>' : (wa ? '<a class="boton b-wa" href="' + esc(wa) + '" target="_blank" rel="noopener">Preguntar por WhatsApp</a>' : "");
+    $("cambio").innerHTML = (CAMBIO.lista.length > 1 ? '<div class="cambio-chips" role="tablist">' + CAMBIO.lista.map(function (y) {
+      return '<button type="button" role="tab" aria-selected="' + (y.t.k === t.k) + '" class="' + (y.t.k === t.k ? "on" : "") + '" data-trat="' + y.t.k + '">' + esc(y.t.n) + "</button>";
+    }).join("") + "</div>" : "") +
+      '<div class="cambio-caja"><div class="comparar" id="comparar"><img src="' + img("antes") + '" alt="Antes: ' + esc(t.n) + ' (ilustración)" draggable="false"><img class="despues" id="cDespues" src="' + img("despues") + '" alt="Después: ' + esc(t.n) + ' (ilustración)" draggable="false">' +
+      '<span class="et et-a">ANTES</span><span class="et et-d">DESPUÉS</span><div class="barra" id="cBarra"><b aria-hidden="true">⇆</b></div>' +
+      '<input type="range" min="0" max="100" value="50" class="rango-oculto" id="cRango" aria-label="Deslizar para comparar antes y después"></div>' +
+      '<div class="cambio-txt"><h3>' + esc(t.n) + "</h3><p>" + esc(t.t) + "</p><ul>" + t.l.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul>" +
+      '<div class="botones">' + agendar + '<button type="button" class="boton b-claro" id="cVer">▶ Ver la transformación</button></div><p class="cambio-nota">Imágenes ilustrativas. Cada tratamiento se define después de una valoración profesional.</p></div></div>';
+    moverCambio(50);
+    var comp = $("comparar"), arrastra = false;
+    var aX = function (e) { var r = comp.getBoundingClientRect(); moverCambio((e.clientX - r.left) / r.width * 100); };
+    comp.addEventListener("pointerdown", function (e) { if (e.target.id === "cRango") return; arrastra = true; cancelAnimationFrame(CAMBIO.anim); try { comp.setPointerCapture(e.pointerId); } catch (x) {} aX(e); });
+    comp.addEventListener("pointermove", function (e) { if (arrastra) aX(e); });
+    comp.addEventListener("pointerup", function () { arrastra = false; });
+    comp.addEventListener("pointercancel", function () { arrastra = false; });
+    $("cRango").addEventListener("input", function () { cancelAnimationFrame(CAMBIO.anim); moverCambio(+this.value); });
+    $("cVer").addEventListener("click", function () {
+      cancelAnimationFrame(CAMBIO.anim);
+      var t0 = performance.now(), dur = 1800;
+      var paso = function (n) { var a = Math.min(1, (n - t0) / dur), e = a < .5 ? 2 * a * a : 1 - Math.pow(-2 * a + 2, 2) / 2; moverCambio(100 - 100 * e); if (a < 1) CAMBIO.anim = requestAnimationFrame(paso); };
+      moverCambio(100); CAMBIO.anim = requestAnimationFrame(paso);
+    });
+    $("cambio").querySelectorAll("[data-trat]").forEach(function (b) { b.onclick = function () { cancelAnimationFrame(CAMBIO.anim); CAMBIO.k = b.getAttribute("data-trat"); miraElCambio(D); }; });
+  }
+  function moverCambio(p) {
+    p = Math.max(0, Math.min(100, p)); CAMBIO.p = p;
+    var d = $("cDespues"), b = $("cBarra"), r = $("cRango");
+    if (d) d.style.clipPath = "inset(0 0 0 " + p + "%)"; if (b) b.style.left = p + "%"; if (r && +r.value !== Math.round(p)) r.value = Math.round(p);
+  }
+
   function citasEnLinea(c) { return O.hayScript() && String(c.citas_activas || "").toLowerCase() !== "no"; }
 
   function tarjetaServicio(s) {
@@ -116,6 +225,7 @@
   O.cargarPublico(function (D, op) {
     comunes(D);
     if (PAGINA === "inicio") inicio(D); else if (PAGINA === "servicios") servicios(D);
+    if (PAGINA === "inicio" || PAGINA === "servicios") miraElCambio(D); // 1.4.1
     else if (typeof window.ODONTO_CITA === "function") window.ODONTO_CITA(D, op);
     document.body.classList.add("listo-pintado");
   });

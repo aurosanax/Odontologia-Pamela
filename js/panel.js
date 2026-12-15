@@ -32,7 +32,7 @@
   ];
   var AYUDA = {
     whatsapp: "Con código de país, sin + ni espacios. Ej.: 593991234567 (si escribes 0991234567 se corrige solo).",
-    mapa_enlace: "En Google Maps: Compartir > Copiar vínculo.", mapa_embed: "En Google Maps: Compartir > Insertar un mapa > Copiar HTML, y pégalo aquí completo.",
+    mapa_enlace: "Opcional. El mapa sale solo con la dirección y la ciudad. Si quieres el punto exacto: en Google Maps toca tu local > Compartir > Copiar vínculo y pégalo aquí.", mapa_embed: "Opcional (ya no hace falta: el mapa sale solo con la dirección). Si lo pones, se usa este: Google Maps > Compartir > Insertar un mapa > Copiar HTML.",
     confianza: "Una tarjeta por línea: Título | texto.", nosotros_texto: "Un párrafo por línea.", dias_cerrados: "Fechas sin atención, separadas por coma. Ej.: 2026-12-25, 2027-01-01",
     citas_confirmar_solas: "Apagado: las citas de la página llegan «Por confirmar» y tú las confirmas. Encendido: quedan confirmadas al instante.",
     aviso_general: "Franja destacada arriba de la página. Déjalo vacío para no mostrarla.", intentos_max: "Tras estos intentos fallidos seguidos se pide una pausa corta. 0 = sin pausa."
