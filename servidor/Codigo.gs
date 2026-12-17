@@ -1,5 +1,6 @@
 /**
- * ODONTOLOGIA · Script del consultorio · v1.4.0 (agenda fácil: disponibilidad de varios días, «Mi cita», confirmar solas, bloquear horas)
+ * ODONTOLOGIA · Script del consultorio · v1.4.2 (cada cita web guarda la prueba del permiso del paciente: versión de la política y fecha)
+ * v1.4.0 (agenda fácil: disponibilidad de varios días, «Mi cita», confirmar solas, bloquear horas)
  * Proyecto de Apps Script: «ODONTOLOGIA PAMELA» (el nombre del script NO se cambia).
  *
  * CÓMO SE USA
@@ -15,14 +16,14 @@
  * - Si falta una columna, el script la agrega sola al final (no reordena nada).
  * - Claves con SHA-256 + sal, sesión con vencimiento, roles y bitácora.
  */
-var VERSION = "1.4.0";
+var VERSION = "1.4.2";
 var HOJAS = {
   Configuracion: ["clave", "valor", "descripcion"],
   Servicios: ["id", "nombre", "descripcion", "precio", "duracion_min", "foto", "foto_movil", "orden", "activo", "creado"],
   Especialidades: ["id", "nombre", "descripcion", "orden", "activo", "creado"],
   Promociones: ["id", "titulo", "descripcion", "precio", "vence", "foto", "foto_movil", "orden", "activo", "creado"],
   Resenas: ["id", "nombre", "texto", "estrellas", "fecha", "activo", "creado"],
-  Citas: ["id", "creada", "fecha", "hora", "duracion_min", "servicio_id", "servicio", "nombre", "celular", "correo", "nota", "estado", "origen", "motivo", "actualizado", "actualizado_por", "recordado"],
+  Citas: ["id", "creada", "fecha", "hora", "duracion_min", "servicio_id", "servicio", "nombre", "celular", "correo", "nota", "estado", "origen", "motivo", "actualizado", "actualizado_por", "recordado", "consentimiento"],
   Usuarios: ["usuario", "nombre", "rol", "sal", "hash", "activo", "creado", "ultimo_ingreso"],
   Papelera: ["id", "fecha", "usuario", "pestana", "registro_id", "resumen", "datos"],
   Bloqueos: ["id", "fecha", "desde", "hasta", "motivo", "activo", "creado", "usuario"], // 1.4.0: horas sueltas sin atención (se crea sola)
@@ -404,8 +405,10 @@ function crearCitaPublica(d) {
   var pend = filas("Citas").filter(function (r) { return r.celular.replace(/\D/g, "").slice(-9) === cel.replace(/\D/g, "").slice(-9) && r.fecha >= hoy() && (r.estado === "Pendiente" || r.estado === "Confirmada"); }).length;
   if (pend >= 3) return { ok: false, mensaje: "Ya tienes citas por atender. Escríbenos por WhatsApp para otra." };
   var s = duracionServicio(d.servicio_id), id = codigo("C");
+  /* 1.4.2 · prueba del permiso del paciente (LOPDP): qué versión de la política aceptó y cuándo. Una pantalla vieja sin el dato no se bloquea: queda anotado. */
+  var consen = d.acepto === true || d.acepto === "sí" ? "Aceptó política de privacidad " + limpio(d.privacidad_version || "PR-1", 12) + " · incluye motivo de consulta · " + ahora() : "Sin registro (pantalla anterior a 1.4.2) · " + ahora();
   agregar("Citas", { id: id, creada: ahora(), fecha: d.fecha, hora: d.hora, duracion_min: String(s.dur), servicio_id: limpio(d.servicio_id, 40), servicio: limpio(s.nombre || d.servicio, 80),
-    nombre: limpio(nombre, 100), celular: limpio(cel, 20), correo: limpio(d.correo, 100), nota: limpio(d.nota, 400), estado: confirmarSolas() ? "Confirmada" : "Pendiente", origen: "Web", motivo: "", actualizado: ahora(), actualizado_por: "paciente" });
+    nombre: limpio(nombre, 100), celular: limpio(cel, 20), correo: limpio(d.correo, 100), nota: limpio(d.nota, 400), estado: confirmarSolas() ? "Confirmada" : "Pendiente", origen: "Web", motivo: "", actualizado: ahora(), actualizado_por: "paciente", consentimiento: consen });
   bitacora("paciente", "cita nueva", id + " · " + d.fecha + " " + d.hora + " · " + nombre + (confirmarSolas() ? " · confirmada sola" : ""));
   return { ok: true, id: id, fecha: d.fecha, hora: d.hora, servicio: s.nombre, estado: confirmarSolas() ? "Confirmada" : "Pendiente" };
 }

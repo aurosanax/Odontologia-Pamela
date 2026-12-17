@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="css/sitio.css?v=1.4.1">
+<link rel="stylesheet" href="css/sitio.css?v=1.4.2">
 </head>
 <body data-pagina="cita">
 <div class="aviso-general oculto" id="avisoGeneral"></div>
@@ -55,9 +55,10 @@
 <div class="campo"><label for="cNota">Motivo o comentario (opcional)</label><input id="cNota" maxlength="300" placeholder="Ej.: dolor en una muela"></div>
 <div class="trampa" aria-hidden="true"><label>No llenar<input id="cSitio" tabindex="-1" autocomplete="off"></label></div>
 </div>
-<label class="acepto" id="cRecordarFila"><input type="checkbox" id="cRecordar" checked><span>Recordar mis datos en este celular para la próxima vez.</span></label>
+<label class="acepto" id="cRecordarFila"><input type="checkbox" id="cRecordar"><span>Recordar mis datos en este celular para la próxima vez.</span></label>
 <div class="resumen-cita oculto" id="cResumen"></div>
-<label class="acepto" id="cAceptoFila"><input type="checkbox" id="cAcepto"><span id="cPrivacidad">Acepto que mis datos se usen solo para gestionar mi cita.</span></label>
+<p class="nota-menor" id="cMenor">👶 Si la cita es para un menor de edad, la pide su madre, padre o representante legal, con sus propios datos.</p>
+<label class="acepto" id="cAceptoFila"><input type="checkbox" id="cAcepto"><span id="cPrivacidad">Acepto la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a> y autorizo que el consultorio use mis datos, incluido el motivo de mi consulta, solo para gestionar mi cita.</span></label>
 <button class="boton b-cita" id="cEnviar" type="submit" style="width:100%">Agendar mi cita</button>
 </div>
 </form>
@@ -73,10 +74,10 @@
 <a class="oculto" id="fCita" href="cita.html"></a>
 <a class="flotante f-wa oculto" id="fWa" href="#" target="_blank" rel="noopener">WhatsApp</a>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
-<script src="js/config.js?v=1.4.1"></script>
-<script src="js/licencia.js?v=1.4.1" data-rol="publico" data-producto="Odontología"></script>
-<script src="js/comun.js?v=1.4.1"></script>
-<script src="js/cita.js?v=1.4.1"></script>
-<script src="js/sitio.js?v=1.4.1"></script>
+<script src="js/config.js?v=1.4.2"></script>
+<script src="js/licencia.js?v=1.4.2" data-rol="publico" data-producto="Odontología"></script>
+<script src="js/comun.js?v=1.4.2"></script>
+<script src="js/cita.js?v=1.4.2"></script>
+<script src="js/sitio.js?v=1.4.2"></script>
 </body>
 </html>

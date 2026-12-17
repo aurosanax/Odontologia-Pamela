@@ -1,4 +1,4 @@
-/* ODONTOLOGIA · páginas del paciente (inicio y servicios) · v1.4.1 («Abierto ahora», «Mira el cambio», «Visítanos» con mapa que sale solo) · v1.0.0
+/* ODONTOLOGIA · páginas del paciente (inicio, servicios y privacidad) · v1.4.2 (política de privacidad completa) · v1.4.1 («Abierto ahora», «Mira el cambio», «Visítanos» con mapa que sale solo) · v1.0.0
    Todo sale de la configuración del panel. Lo que está vacío no se muestra. */
 (function () {
   "use strict";
@@ -62,7 +62,7 @@
     }
     abiertoAhora(c);
     $("legal").innerHTML = (c.aviso_legal ? "<h4>Aviso legal</h4><p>" + esc(c.aviso_legal) + "</p>" : "") +
-      (c.privacidad ? "<h4>Privacidad</h4><p>" + esc(c.privacidad) + "</p>" : "") +
+      "<h4>Privacidad</h4><p>" + (c.privacidad ? esc(c.privacidad) + " " : "") + '<a href="privacidad.html">Política de privacidad completa</a></p>' + // 1.4.2
       "<p>&copy; " + new Date().getFullYear() + " " + esc(c.consultorio) + ". Todos los derechos reservados.</p>";
     $("fWa").href = waLink || "#"; ver($("fWa"), !!waLink);
     ver($("fCita"), citasEnLinea(c));
@@ -222,8 +222,30 @@
     $("promos").innerHTML = D.promociones.map(tarjetaPromo).join(""); ver($("secPromos"), D.promociones.length > 0);
   }
 
+  /* ======================= 1.4.2 · Política de privacidad (LOPDP) armada con los datos del panel ======================= */
+  function privacidad(D) {
+    var c = D.config, nom = esc(c.consultorio || "El consultorio");
+    var cont = [c.whatsapp ? "WhatsApp " + esc(c.whatsapp) : "", c.telefono ? "teléfono " + esc(c.telefono) : "", c.correo ? "correo " + esc(c.correo) : ""].filter(Boolean).join(" · ");
+    var dir = [c.direccion, c.ciudad].filter(function (x) { return String(x || "").trim(); }).map(esc).join(", ");
+    var h = function (t) { return "<h2>" + t + "</h2>"; }, p = function (t) { return "<p>" + t + "</p>"; };
+    $("privTexto").innerHTML =
+      '<p class="nota-version">Versión ' + O.PRIVACIDAD_VERSION + "</p>" +
+      h("1. Quién cuida tus datos") + p("<b>" + nom + "</b>" + (c.profesional ? ", a cargo de " + esc(c.profesional) : "") + ", es el responsable de tus datos." + (dir ? " Dirección: " + dir + "." : "") + (cont ? " Contacto: " + cont + "." : "")) +
+      h("2. Qué datos pedimos") + p("Para agendar tu cita: nombre, celular y, si quieres, correo. También el servicio, la fecha y la hora. Si escribes el <b>motivo de tu consulta</b>, ese es un dato de salud: es opcional y solo lo ve el consultorio.") +
+      h("3. Para qué los usamos") + p("Solo para gestionar tu cita: confirmarla, recordártela por WhatsApp, cambiarla o cancelarla, y atenderte. No los usamos para publicidad ni los vendemos.") +
+      h("4. Con qué permiso") + p("Con tu consentimiento expreso, que das al marcar la casilla antes de agendar. Guardamos la fecha y la versión de esta política que aceptaste. Puedes retirar tu consentimiento cuando quieras; lo que ya se hizo antes sigue siendo válido.") +
+      h("5. Si no nos das los datos") + p("Nombre y celular son obligatorios: sin ellos no podemos agendar ni confirmar tu cita. El correo y el motivo son opcionales. Si los das incompletos o falsos, es posible que no podamos ubicarte.") +
+      h("6. Menores de edad") + p("La cita de una persona menor de 18 años la pide su madre, padre o representante legal, con sus propios datos de contacto.") +
+      h("7. Quién más los recibe") + p("Los datos se guardan en la cuenta de Google del consultorio (Google puede tener servidores fuera de Ecuador). Si te escribimos por WhatsApp, pasan por ese servicio. Solo se entregan a una autoridad cuando la ley lo exige.") +
+      h("8. Cuánto tiempo") + p("Mientras sean necesarios para tu atención y por el tiempo que exija la normativa sanitaria. Después se eliminan. Tu historia clínica se rige por las normas de salud.") +
+      h("9. En tu celular") + p("Si marcas «Recordar mis datos», tu nombre, celular y correo se guardan solo en tu celular para llenar el formulario la próxima vez. Si no la marcas, se borran.") +
+      h("10. Tus derechos") + p("Puedes pedir ver, corregir, actualizar o eliminar tus datos, oponerte o limitar su uso, pedir una copia (portabilidad) y retirar tu consentimiento." + (cont ? " Escríbenos por " + cont + "." : " Escríbenos por los medios de contacto de esta página.") + " Si no estás conforme con la respuesta, puedes reclamar ante la Superintendencia de Protección de Datos Personales.") +
+      '<p class="nota-version">Ley Orgánica de Protección de Datos Personales del Ecuador y su Reglamento.</p>';
+  }
+
   O.cargarPublico(function (D, op) {
     comunes(D);
+    if (PAGINA === "privacidad") privacidad(D); // 1.4.2
     if (PAGINA === "inicio") inicio(D); else if (PAGINA === "servicios") servicios(D);
     if (PAGINA === "inicio" || PAGINA === "servicios") miraElCambio(D); // 1.4.1
     else if (typeof window.ODONTO_CITA === "function") window.ODONTO_CITA(D, op);

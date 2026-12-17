@@ -26,7 +26,6 @@
   window.ODONTO_CITA = function (D, op) {
     S.D = D;
     var c = D.config;
-    $("cPrivacidad").textContent = "Acepto la política de privacidad del consultorio" + (c.privacidad ? ": " + c.privacidad : ".");
     if (S.listo) return;
     if (!O.hayScript()) return sinAgenda(D, "La agenda en línea todavía no está conectada.");
     if (!D.instalado) { if (!op || !op.desdeCache) sinAgenda(D, "La agenda en línea todavía no está lista."); else cargandoDias(); return; }
@@ -177,6 +176,7 @@
   /* ---------- datos recordados en el celular ---------- */
   function recordarDatos() {
     var d = O.leerLocal(K_PAC); if (!d) return;
+    $("cRecordar").checked = true; // 1.4.2: viene sin marcar; solo se marca si el paciente ya lo eligió antes
     if (d.nombre && !$("cNombre").value) $("cNombre").value = d.nombre;
     if (d.celular && !$("cCelular").value) $("cCelular").value = d.celular;
     if (d.correo && !$("cCorreo").value) $("cCorreo").value = d.correo;
@@ -223,7 +223,8 @@
     var b = $("cEnviar"); b.disabled = true; b.textContent = "Agendando…";
     var serv = servicioSel();
     O.api("crearCita", { fecha: S.fecha, hora: S.hora, servicio_id: S.servicio, servicio: nombreServicio(),
-      nombre: nombre, celular: cel, correo: correo, nota: $("cNota").value.trim(), sitio_web: $("cSitio").value }).then(function (r) {
+      nombre: nombre, celular: cel, correo: correo, nota: $("cNota").value.trim(), sitio_web: $("cSitio").value,
+      acepto: $("cAcepto").checked, privacidad_version: O.PRIVACIDAD_VERSION }).then(function (r) {
       b.disabled = false; b.textContent = "Agendar mi cita";
       if (!r || !r.ok) { O.aviso((r && r.mensaje) || "No se pudo agendar. Inténtalo otra vez.", "error"); if (r && r.ocupada) refrescar(); return; }
       guardarDatos(nombre, cel, correo);
@@ -300,7 +301,7 @@
     $("cServicio").value = S.servicio;
     $("cCambio").innerHTML = "<b>Cambiando tu cita " + esc(ci.id) + "</b><br>Ahora: " + esc(O.fechaLarga(ci.fecha)) + " a las " + esc(ci.hora) + ' · <a href="#" id="cCambioSalir">no cambiar</a>';
     $("cCambio").classList.remove("oculto"); $("pServicio").classList.add("oculto");
-    ["cDatos", "cRecordarFila", "cAceptoFila"].forEach(function (x) { $(x).classList.add("oculto"); });
+    ["cDatos", "cRecordarFila", "cAceptoFila", "cMenor"].forEach(function (x) { $(x).classList.add("oculto"); });
     $("pDatos").querySelector("h2").innerHTML = "<i>3</i> Confirma el cambio";
     $("cEnviar").textContent = "Cambiar mi cita";
     $("miCita").classList.add("oculto"); $("formCita").classList.remove("oculto");
@@ -310,7 +311,7 @@
   function salirCambio() {
     S.cambio = null; S.fecha = ""; S.hora = "";
     $("cCambio").classList.add("oculto"); $("pServicio").classList.remove("oculto");
-    ["cDatos", "cRecordarFila", "cAceptoFila"].forEach(function (x) { $(x).classList.remove("oculto"); });
+    ["cDatos", "cRecordarFila", "cAceptoFila", "cMenor"].forEach(function (x) { $(x).classList.remove("oculto"); });
     $("pDatos").querySelector("h2").innerHTML = "<i>3</i> Tus datos";
     $("cEnviar").textContent = "Agendar mi cita"; $("miCitaEnlace").classList.remove("oculto");
     pintar();

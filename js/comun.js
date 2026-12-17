@@ -125,5 +125,6 @@
 
   g.ODONTO = { CFG: CFG, BASE: BASE, DIAS: DIAS, hayScript: hayScript, api: api, esc: esc, url: url, wa: wa, soloNum: soloNum,
     cargarPublico: cargarPublico, tema: tema, horario: horario, rangos: rangos, fechaLarga: fechaLarga, hoyEn: hoyEn, sumarDias: sumarDias,
-    diaSemana: diaSemana, aviso: aviso, precio: precio, leerLocal: leerLocal, guardarLocal: guardarLocal, registrarApp: registrarApp };
+    diaSemana: diaSemana, aviso: aviso, precio: precio, leerLocal: leerLocal, guardarLocal: guardarLocal, registrarApp: registrarApp,
+    PRIVACIDAD_VERSION: "PR-1" }; /* 1.4.2 · si cambia el texto de privacidad.html (sitio.js), subir este número */
 })(window);
