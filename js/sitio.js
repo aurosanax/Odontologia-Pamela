@@ -145,7 +145,7 @@
       return '<button type="button" role="tab" aria-selected="' + (y.t.k === t.k) + '" class="' + (y.t.k === t.k ? "on" : "") + '" data-trat="' + y.t.k + '">' + esc(y.t.n) + "</button>";
     }).join("") + "</div>" : "") +
       '<div class="cambio-caja"><div class="cambio-imagen"><div class="comparar" id="comparar"><img src="' + img("antes") + '" alt="Antes: ' + esc(t.n) + ' (ilustración)" draggable="false"><img class="despues" id="cDespues" src="' + img("despues") + '" alt="Después: ' + esc(t.n) + ' (ilustración)" draggable="false">' +
-      '<span class="et et-a">ANTES</span><span class="et et-d">DESPUÉS</span><div class="barra" id="cBarra"><b aria-hidden="true">⇆</b></div>' +
+      '<span class="franja"><span>' + esc(t.n) + '</span></span><div class="barra" id="cBarra"><b aria-hidden="true">⇆</b></div>' +
       '<input type="range" min="0" max="100" value="50" class="rango-oculto" id="cRango" aria-label="Deslizar para comparar antes y después"></div>' +
       '<button type="button" class="cambio-modo" id="cAuto"></button>' +
       '<div class="lado oculto" id="cLado"><figure><img src="' + img("antes") + '" alt="Antes: ' + esc(t.n) + ' (ilustración)"><figcaption>ANTES</figcaption></figure><figure><img src="' + img("despues") + '" alt="Después: ' + esc(t.n) + ' (ilustración)"><figcaption>DESPUÉS</figcaption></figure></div></div>' +
