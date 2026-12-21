@@ -451,6 +451,10 @@ def main():
                     pa.locator("#comparar").scroll_into_view_if_needed(); a = pa.evaluate("document.getElementById('cBarra').style.left"); pa.wait_for_timeout(900)
                     ok(pa.evaluate("document.getElementById('cBarra').style.left") != a, "1.4.3: la barra se mueve sola")
                     pa.fill("#cRango", "80"); ok(pa.evaluate("document.getElementById('cBarra').style.left") == "80%", "mira el cambio: también con el teclado (barra accesible)")
+                    pos = lambda: pa.evaluate("document.getElementById('cBarra').style.left")
+                    pa.wait_for_timeout(6800); ok(pos() != "80%", "1.4.3: a los 6 s vuelve a moverse sola")
+                    pa.click("#cAuto"); a = pos(); pa.wait_for_timeout(700); ok(pos() == a and "Automático" in pa.inner_text("#cAuto"), "1.4.3: «Pasar a manual» la deja quieta")
+                    pa.click("#cAuto"); a = pos(); pa.wait_for_timeout(700); ok(pos() != a, "1.4.3: «Automático» la vuelve a mover")
                     chips.nth(2).tap(); pa.wait_for_timeout(150)
                     ok(pa.get_attribute("#cDespues", "src").endswith("ortodoncia-despues.svg") and "Ortodoncia" in pa.inner_text(".cambio-txt h3"), "mira el cambio: cambiar a ortodoncia")
                     href = pa.get_attribute("#cambio a.b-cita", "href") or ""
