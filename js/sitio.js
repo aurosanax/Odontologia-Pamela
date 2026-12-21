@@ -123,7 +123,7 @@
   var TRATAMIENTOS = [
     { k: "caries", n: "Caries → resina", re: /caries|resina|restaura|odontolog[ií]a general|preventiv/i, t: "Retiramos la caries y restauramos el diente con resina de un color parecido al natural.", l: ["Con anestesia local si hace falta", "Color similar al de tu diente", "Generalmente en una cita"] },
     { k: "blanqueamiento", n: "Blanqueamiento", re: /blanque|est[eé]tica|carilla/i, t: "Aclara el tono de los dientes de forma controlada, después de revisar que dientes y encías estén sanos.", l: ["Previa valoración", "El resultado varía en cada caso", "Con cuidados indicados por el profesional"] },
-    { k: "ortodoncia", n: "Ortodoncia", re: /ortodon|bracket|alineador/i, t: "Brackets o alineadores mueven los dientes poco a poco para alinearlos y mejorar la mordida.", l: ["Plan personalizado", "Controles periódicos", "La duración depende de cada caso"] },
+    { k: "ortodoncia", ext: "webp", n: "Ortodoncia", re: /ortodon|bracket|alineador/i, t: "Brackets o alineadores mueven los dientes poco a poco para alinearlos y mejorar la mordida.", l: ["Plan personalizado", "Controles periódicos", "La duración depende de cada caso"] },
     { k: "implante", n: "Implante", re: /implant|rehabilit|pr[oó]tesis|corona/i, t: "Un implante de titanio reemplaza la raíz del diente perdido y sobre él se coloca una corona.", l: ["Requiere valoración y radiografías", "Se ve y funciona como un diente", "El tiempo depende de cada caso"] }
   ];
   var CAMBIO = { lista: [], k: "", p: 50, anim: 0, auto: null, pausa: false, vis: false, reloj: 0, lado: false, ojo: null };
@@ -138,7 +138,7 @@
     ver(sec, CAMBIO.lista.length > 0);
     if (!CAMBIO.lista.length) return;
     if (!CAMBIO.lista.some(function (x) { return x.t.k === CAMBIO.k; })) CAMBIO.k = CAMBIO.lista[0].t.k;
-    var x = CAMBIO.lista.filter(function (y) { return y.t.k === CAMBIO.k; })[0], t = x.t, img = function (f) { return "img/cambio/" + t.k + "-" + f + "." + IMG_CAMBIO; };
+    var x = CAMBIO.lista.filter(function (y) { return y.t.k === CAMBIO.k; })[0], t = x.t, img = function (f) { return "img/cambio/" + t.k + "-" + f + "." + (t.ext || IMG_CAMBIO); };
     var wa = O.wa(c.whatsapp, "Hola, quiero información sobre " + x.s.nombre.toLowerCase() + ".");
     var agendar = citasEnLinea(c) ? '<a class="boton b-cita" href="cita.html?s=' + encodeURIComponent(x.s.id) + '">Agendar este tratamiento</a>' : (wa ? '<a class="boton b-wa" href="' + esc(wa) + '" target="_blank" rel="noopener">Preguntar por WhatsApp</a>' : "");
     $("cambio").innerHTML = (CAMBIO.lista.length > 1 ? '<div class="cambio-chips" role="tablist">' + CAMBIO.lista.map(function (y) {

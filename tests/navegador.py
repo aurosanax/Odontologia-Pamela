@@ -456,7 +456,7 @@ def main():
                     pa.click("#cAuto"); a = pos(); pa.wait_for_timeout(700); ok(pos() == a and "Automático" in pa.inner_text("#cAuto"), "1.4.3: «Pasar a manual» la deja quieta")
                     pa.click("#cAuto"); a = pos(); pa.wait_for_timeout(700); ok(pos() != a, "1.4.3: «Automático» la vuelve a mover")
                     chips.nth(2).tap(); pa.wait_for_timeout(150)
-                    ok(pa.get_attribute("#cDespues", "src").endswith("ortodoncia-despues.svg") and "Ortodoncia" in pa.inner_text(".cambio-txt h3"), "mira el cambio: cambiar a ortodoncia")
+                    ok(pa.get_attribute("#cDespues", "src").endswith("ortodoncia-despues.webp") and "Ortodoncia" in pa.inner_text(".cambio-txt h3"), "mira el cambio: cambiar a ortodoncia")
                     href = pa.get_attribute("#cambio a.b-cita", "href") or ""
                     ok(href.startswith("cita.html?s="), "mira el cambio: «Agendar este tratamiento» lleva a la cita con el servicio (%s)" % href)
                     pa.click("#cVer"); pa.wait_for_timeout(2100); ok(pa.evaluate("document.getElementById('cBarra').style.left") == "0%", "mira el cambio: «Ver la transformación» termina mostrando el después")
