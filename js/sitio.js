@@ -207,6 +207,24 @@
     if (d) d.style.clipPath = "inset(0 0 0 " + p + "%)"; if (b) b.style.left = p + "%"; if (r && +r.value !== Math.round(p)) r.value = Math.round(p);
   }
 
+  /* 1.4.5 · barra inteligente (celular): se guarda si ya se ve un botón igual, al final de la página o al escribir */
+  function barraInteligente() {
+    var pendiente = false, escribiendo = false;
+    function revisar() {
+      pendiente = false;
+      var a_la_vista = [].some.call(document.querySelectorAll(".portada .botones a, #cambio .botones a, #contacto a.boton, .pie-contacto, footer.legal"), function (e) {
+        var r = e.getBoundingClientRect(); return r.height > 0 && r.top < innerHeight - 70 && r.bottom > 60;
+      });
+      document.body.classList.toggle("barra-guardada", escribiendo || a_la_vista);
+    }
+    function pedir() { if (!pendiente) { pendiente = true; requestAnimationFrame(revisar); } }
+    addEventListener("scroll", pedir, { passive: true }); addEventListener("resize", pedir);
+    document.addEventListener("focusin", function (e) { escribiendo = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== "range"; pedir(); });
+    document.addEventListener("focusout", function () { escribiendo = false; pedir(); });
+    if (window.MutationObserver) new MutationObserver(pedir).observe(document.querySelector("main") || document.body, { childList: true, subtree: true });
+    pedir();
+  }
+  barraInteligente();
   function citasEnLinea(c) { return O.hayScript() && String(c.citas_activas || "").toLowerCase() !== "no"; }
 
   function tarjetaServicio(s) {

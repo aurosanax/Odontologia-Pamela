@@ -263,3 +263,13 @@ p, li, .tarjeta-prof small { text-wrap:pretty; }
   .cambio-chips { display:grid; grid-template-columns:1fr 1fr; }
   .cambio-chips button { width:100%; }
 }
+/* 1.4.5 · en celular los dos flotantes forman una barra baja que se guarda sola cuando ya hay un botón igual a la vista */
+@media (max-width:800px) {
+  .flotante.f-cita, .flotante.f-wa { bottom:calc(9px + env(safe-area-inset-bottom)); width:calc(50% - 15px); text-align:center; padding:12px 8px; font-size:.95rem; transition:transform .25s, visibility .25s; }
+  .flotante.f-cita { left:10px; } .flotante.f-wa { right:10px; }
+  .flotante.f-cita.oculto ~ .flotante.f-wa { width:calc(100% - 20px); }
+  .flotante.f-cita:has(~ .f-wa.oculto) { width:calc(100% - 20px); }
+  body::after { content:""; position:fixed; left:0; right:0; bottom:0; height:calc(66px + env(safe-area-inset-bottom)); background:#fff; border-top:1px solid var(--borde); z-index:998; transition:transform .25s, visibility .25s; }
+  body:not(:has(.flotante:not(.oculto)))::after { display:none; }
+  body.barra-guardada::after, body.barra-guardada .flotante { transform:translateY(120px); visibility:hidden; }
+}
