@@ -126,10 +126,11 @@
     { k: "ortodoncia", n: "Ortodoncia", re: /ortodon|bracket|alineador/i, t: "Brackets o alineadores mueven los dientes poco a poco para alinearlos y mejorar la mordida.", l: ["Plan personalizado", "Controles periódicos", "La duración depende de cada caso"] },
     { k: "implante", n: "Implante", re: /implant|rehabilit|pr[oó]tesis|corona/i, t: "Un implante de titanio reemplaza la raíz del diente perdido y sobre él se coloca una corona.", l: ["Requiere valoración y radiografías", "Se ve y funciona como un diente", "El tiempo depende de cada caso"] }
   ];
-  var CAMBIO = { lista: [], k: "", p: 50, anim: 0 };
+  var CAMBIO = { lista: [], k: "", p: 50, anim: 0, tocado: false, lado: false, ojo: null };
   function miraElCambio(D) {
     var sec = $("secCambio"); if (!sec) return;
     var c = D.config;
+    pararCambio(); if (CAMBIO.ojo) { CAMBIO.ojo.disconnect(); CAMBIO.ojo = null; }
     CAMBIO.lista = TRATAMIENTOS.map(function (t) {
       var s = D.servicios.filter(function (x) { return t.re.test((x.nombre || "") + " " + (x.descripcion || "")); })[0];
       return s ? { t: t, s: s } : null;
@@ -143,26 +144,46 @@
     $("cambio").innerHTML = (CAMBIO.lista.length > 1 ? '<div class="cambio-chips" role="tablist">' + CAMBIO.lista.map(function (y) {
       return '<button type="button" role="tab" aria-selected="' + (y.t.k === t.k) + '" class="' + (y.t.k === t.k ? "on" : "") + '" data-trat="' + y.t.k + '">' + esc(y.t.n) + "</button>";
     }).join("") + "</div>" : "") +
-      '<div class="cambio-caja"><div class="comparar" id="comparar"><img src="' + img("antes") + '" alt="Antes: ' + esc(t.n) + ' (ilustración)" draggable="false"><img class="despues" id="cDespues" src="' + img("despues") + '" alt="Después: ' + esc(t.n) + ' (ilustración)" draggable="false">' +
+      '<div class="cambio-caja"><div class="cambio-imagen"><div class="comparar" id="comparar"><img src="' + img("antes") + '" alt="Antes: ' + esc(t.n) + ' (ilustración)" draggable="false"><img class="despues" id="cDespues" src="' + img("despues") + '" alt="Después: ' + esc(t.n) + ' (ilustración)" draggable="false">' +
       '<span class="et et-a">ANTES</span><span class="et et-d">DESPUÉS</span><div class="barra" id="cBarra"><b aria-hidden="true">⇆</b></div>' +
       '<input type="range" min="0" max="100" value="50" class="rango-oculto" id="cRango" aria-label="Deslizar para comparar antes y después"></div>' +
+      '<div class="lado oculto" id="cLado"><figure><img src="' + img("antes") + '" alt="Antes: ' + esc(t.n) + ' (ilustración)"><figcaption>ANTES</figcaption></figure><figure><img src="' + img("despues") + '" alt="Después: ' + esc(t.n) + ' (ilustración)"><figcaption>DESPUÉS</figcaption></figure></div></div>' +
       '<div class="cambio-txt"><h3>' + esc(t.n) + "</h3><p>" + esc(t.t) + "</p><ul>" + t.l.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul>" +
-      '<div class="botones">' + agendar + '<button type="button" class="boton b-claro" id="cVer">▶ Ver la transformación</button></div><p class="cambio-nota">Imágenes ilustrativas. Cada tratamiento se define después de una valoración profesional.</p></div></div>';
+      '<div class="botones">' + agendar + '<button type="button" class="boton b-claro" id="cVer">▶ Ver la transformación</button><button type="button" class="boton b-claro" id="cModo" aria-pressed="false">▥ Ver lado a lado</button></div><p class="cambio-nota">Simulación ilustrativa, no es un resultado real. Cada tratamiento se define después de una valoración profesional.</p></div></div>';
     moverCambio(50);
     var comp = $("comparar"), arrastra = false;
     var aX = function (e) { var r = comp.getBoundingClientRect(); moverCambio((e.clientX - r.left) / r.width * 100); };
-    comp.addEventListener("pointerdown", function (e) { if (e.target.id === "cRango") return; arrastra = true; cancelAnimationFrame(CAMBIO.anim); try { comp.setPointerCapture(e.pointerId); } catch (x) {} aX(e); });
+    comp.addEventListener("pointerdown", function (e) { if (e.target.id === "cRango") return; arrastra = true; tocarCambio(); try { comp.setPointerCapture(e.pointerId); } catch (x) {} aX(e); });
     comp.addEventListener("pointermove", function (e) { if (arrastra) aX(e); });
     comp.addEventListener("pointerup", function () { arrastra = false; });
     comp.addEventListener("pointercancel", function () { arrastra = false; });
-    $("cRango").addEventListener("input", function () { cancelAnimationFrame(CAMBIO.anim); moverCambio(+this.value); });
+    $("cRango").addEventListener("input", function () { tocarCambio(); moverCambio(+this.value); });
     $("cVer").addEventListener("click", function () {
-      cancelAnimationFrame(CAMBIO.anim);
+      tocarCambio(); ponerLado(false);
       var t0 = performance.now(), dur = 1800;
       var paso = function (n) { var a = Math.min(1, (n - t0) / dur), e = a < .5 ? 2 * a * a : 1 - Math.pow(-2 * a + 2, 2) / 2; moverCambio(100 - 100 * e); if (a < 1) CAMBIO.anim = requestAnimationFrame(paso); };
       moverCambio(100); CAMBIO.anim = requestAnimationFrame(paso);
     });
-    $("cambio").querySelectorAll("[data-trat]").forEach(function (b) { b.onclick = function () { cancelAnimationFrame(CAMBIO.anim); CAMBIO.k = b.getAttribute("data-trat"); miraElCambio(D); }; });
+    $("cambio").querySelectorAll("[data-trat]").forEach(function (b) { b.onclick = function () { pararCambio(); CAMBIO.k = b.getAttribute("data-trat"); miraElCambio(D); }; });
+    $("cModo").addEventListener("click", function () { tocarCambio(); ponerLado(!CAMBIO.lado); });
+    ponerLado(CAMBIO.lado);
+    autoCambio(comp);
+  }
+  /* 1.4.3 · la barra se mueve sola mientras se ve en pantalla; al primer toque queda en manos del paciente */
+  function pararCambio() { cancelAnimationFrame(CAMBIO.anim); CAMBIO.anim = 0; }
+  function tocarCambio() { CAMBIO.tocado = true; pararCambio(); }
+  function ponerLado(si) {
+    CAMBIO.lado = si; ver($("comparar"), !si); ver($("cLado"), si);
+    var b = $("cModo"); if (b) { b.textContent = si ? "⇆ Ver con la barra" : "▥ Ver lado a lado"; b.setAttribute("aria-pressed", String(si)); }
+  }
+  function autoCambio(comp) {
+    if (CAMBIO.tocado || !window.IntersectionObserver || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    CAMBIO.ojo = new IntersectionObserver(function (e) {
+      pararCambio(); if (CAMBIO.tocado || !e[e.length - 1].isIntersecting) return;
+      var t0 = performance.now(), paso = function (n) { moverCambio(50 + 42 * Math.sin((n - t0) / 6000 * 2 * Math.PI)); CAMBIO.anim = requestAnimationFrame(paso); };
+      CAMBIO.anim = requestAnimationFrame(paso);
+    }, { threshold: 0.6 });
+    CAMBIO.ojo.observe(comp);
   }
   function moverCambio(p) {
     p = Math.max(0, Math.min(100, p)); CAMBIO.p = p;
