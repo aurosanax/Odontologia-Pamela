@@ -447,7 +447,7 @@ def main():
                     ok(re.search(r"^(Abierto ahora · cierra a las \d\d:\d\d|Cerrado · abre (hoy|mañana|el \w+) a las \d\d:\d\d)$", pa.inner_text("#abiertoAhora").strip()) is not None, "abierto ahora: «%s»" % pa.inner_text("#abiertoAhora").strip())
                     chips = pa.locator(".cambio-chips button")
                     ok(chips.count() == 4, "mira el cambio: 4 tratamientos según los servicios del consultorio")
-                    ok(pa.get_attribute("#cDespues", "src").endswith("caries-despues.svg"), "mira el cambio: empieza con caries")
+                    ok(pa.get_attribute("#cDespues", "src").endswith("ortodoncia-despues.webp"), "mira el cambio: empieza con el tratamiento que ya tiene foto")
                     pa.locator("#comparar").scroll_into_view_if_needed(); a = pa.evaluate("document.getElementById('cBarra').style.left"); pa.wait_for_timeout(900)
                     ok(pa.evaluate("document.getElementById('cBarra').style.left") != a, "1.4.3: la barra se mueve sola")
                     pa.fill("#cRango", "80"); ok(pa.evaluate("document.getElementById('cBarra').style.left") == "80%", "mira el cambio: también con el teclado (barra accesible)")

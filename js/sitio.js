@@ -137,7 +137,7 @@
     }).filter(Boolean);
     ver(sec, CAMBIO.lista.length > 0);
     if (!CAMBIO.lista.length) return;
-    if (!CAMBIO.lista.some(function (x) { return x.t.k === CAMBIO.k; })) CAMBIO.k = CAMBIO.lista[0].t.k;
+    if (!CAMBIO.lista.some(function (x) { return x.t.k === CAMBIO.k; })) CAMBIO.k = (CAMBIO.lista.filter(function (y) { return y.t.ext; })[0] || CAMBIO.lista[0]).t.k; // primero el que ya tiene foto
     var x = CAMBIO.lista.filter(function (y) { return y.t.k === CAMBIO.k; })[0], t = x.t, img = function (f) { return "img/cambio/" + t.k + "-" + f + "." + (t.ext || IMG_CAMBIO); };
     var wa = O.wa(c.whatsapp, "Hola, quiero información sobre " + x.s.nombre.toLowerCase() + ".");
     var agendar = citasEnLinea(c) ? '<a class="boton b-cita" href="cita.html?s=' + encodeURIComponent(x.s.id) + '">Agendar este tratamiento</a>' : (wa ? '<a class="boton b-wa" href="' + esc(wa) + '" target="_blank" rel="noopener">Preguntar por WhatsApp</a>' : "");
