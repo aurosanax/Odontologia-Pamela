@@ -252,3 +252,14 @@ nav.menu a { text-transform:none; font-weight:600; font-size:.95rem; letter-spac
 @media (max-width:380px) { nav.menu a { font-size:.8rem; padding:7px 6px; } }
 main.contenedor { padding-top:42px; }
 @media (max-width:420px) { nav.menu { gap:0; padding-left:4px; padding-right:4px; justify-content:space-between; } nav.menu a { font-size:.83rem; padding:7px 8px; } }
+/* 1.4.5 · alineación: titular parejo, fichas y botones del mismo ancho, textos sin palabras sueltas */
+.portada h1 span { font-weight:600; }
+p, li, .tarjeta-prof small { text-wrap:pretty; }
+.tarjeta-prof small { display:block; line-height:1.35; margin-top:2px; }
+.chips { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
+.chips .chip { border-radius:14px; padding:11px 16px; }
+@media (max-width:560px) {
+  .chips { grid-template-columns:1fr; }
+  .cambio-chips { display:grid; grid-template-columns:1fr 1fr; }
+  .cambio-chips button { width:100%; }
+}
