@@ -228,7 +228,7 @@ footer.legal p { margin:0 0 6px; }
 .privacidad-texto h2 { color:var(--oscuro); font-size:1.08rem; margin:22px 0 6px; }
 .privacidad-texto p { color:var(--texto, #334); margin:0 0 8px; line-height:1.6; }
 .nota-version { font-size:.82rem; color:var(--tenue) !important; margin-top:14px !important; }
-/* ===== 1.4.5 · diseño premium: letras propias, títulos serenos, sin emojis ni adornos (colores del panel intactos) ===== */
+/* ===== 1.4.5 · diseño premium: letras propias, títulos serenos, sin adornos (los emojis principales se quedan) (colores del panel intactos) ===== */
 @font-face { font-family:"Odonto Titulos"; src:url("../fuentes/titulos.woff2") format("woff2"); font-weight:100 900; font-display:swap; }
 @font-face { font-family:"Odonto Texto"; src:url("../fuentes/texto.woff2") format("woff2"); font-weight:300 900; font-display:swap; }
 body { font-family:"Odonto Texto",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
@@ -247,7 +247,6 @@ nav.menu a { text-transform:none; font-weight:600; font-size:.95rem; letter-spac
 .tarjeta { box-shadow:0 1px 2px rgba(2,62,138,.06), 0 12px 32px -18px rgba(2,62,138,.28); border-color:var(--borde); }
 .tarjeta:hover { box-shadow:0 1px 2px rgba(2,62,138,.06), 0 12px 32px -18px rgba(2,62,138,.28); }
 .caja, .cambio-caja, .confianza { box-shadow:0 12px 32px -20px rgba(2,62,138,.22); }
-.pie-contacto .ico { display:none; }
 .boton:focus-visible, nav.menu a:focus-visible, .cambio-chips button:focus-visible, .cambio-modo:focus-visible { outline:3px solid var(--claro); outline-offset:2px; }
 @media (max-width:800px) { nav.menu a { font-size:.86rem; padding:7px 9px; } .titulo { font-size:1.55rem; } }
 @media (max-width:380px) { nav.menu a { font-size:.8rem; padding:7px 6px; } }

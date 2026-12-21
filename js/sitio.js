@@ -57,7 +57,7 @@
     } else {
       $("mapa").innerHTML = M.embed ? iframeMapa(M.embed) : "";
       ver($("mapa"), !!M.embed);
-      $("mapaBoton").innerHTML = M.ruta ? '<a class="boton b-cita" href="' + esc(M.ruta) + '" target="_blank" rel="noopener">Cómo llegar</a>' : "";
+      $("mapaBoton").innerHTML = M.ruta ? '<a class="boton b-cita" href="' + esc(M.ruta) + '" target="_blank" rel="noopener">📍 Cómo llegar</a>' : "";
       ver($("mapaBoton"), !!M.ruta);
     }
     abiertoAhora(c);
@@ -80,10 +80,10 @@
   function iframeMapa(src) { return '<iframe src="' + esc(src) + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mapa del consultorio" allowfullscreen></iframe>'; }
   function visitanos(c, M, hor) {
     return '<div class="vis-texto"><small>UBICACIÓN</small><h2>Visítanos</h2>' +
-      (c.direccion ? "<p>" + esc([c.direccion, c.ciudad].filter(Boolean).join(", ")) + "</p>" : "") +
-      (hor.length ? "<p>" + hor.map(function (h) { return esc(h.dias) + ": " + esc(h.horas); }).join("<br>") + "</p>" : "") +
+      (c.direccion ? "<p>📍 " + esc([c.direccion, c.ciudad].filter(Boolean).join(", ")) + "</p>" : "") +
+      (hor.length ? "<p>🕘 " + hor.map(function (h) { return esc(h.dias) + ": " + esc(h.horas); }).join("<br>") + "</p>" : "") +
       '<p class="vis-ayuda">Mueve el mapa, acércalo y toca el botón para abrir la ruta desde donde estás.</p>' +
-      (M.ruta ? '<a class="boton b-blanco" href="' + esc(M.ruta) + '" target="_blank" rel="noopener">Cómo llegar</a>' : "") +
+      (M.ruta ? '<a class="boton b-blanco" href="' + esc(M.ruta) + '" target="_blank" rel="noopener">📍 Cómo llegar</a>' : "") +
       '</div><div class="vis-mapa">' + iframeMapa(M.embed) + "</div>";
   }
 
@@ -226,7 +226,7 @@
     var est = $("portada").style; est.setProperty("--img-portada", bgUrl(pd)); est.setProperty("--img-portada-movil", bgUrl(pm || pd));
     $("pTitulo").innerHTML = esc(c.portada_titulo) + (c.portada_resaltado ? " <span>" + esc(c.portada_resaltado) + "</span>" : "") + (c.ciudad ? " en " + esc(c.ciudad.split(",")[0]) : "");
     $("pTexto").textContent = c.portada_texto || "";
-    $("pBotones").innerHTML = (citasEnLinea(c) ? '<a class="boton b-cita" href="cita.html">Agendar cita en línea</a>' : "") +
+    $("pBotones").innerHTML = (citasEnLinea(c) ? '<a class="boton b-cita" href="cita.html">📅 Agendar cita en línea</a>' : "") +
       (waLink ? '<a class="boton b-wa" href="' + esc(waLink) + '" target="_blank" rel="noopener">Agendar por WhatsApp</a>' : "");
     var fp = foto(c.foto_profesional, c.foto_profesional_movil, c.profesional || "Profesional");
     $("pFoto").innerHTML = (fp || c.profesional) ? '<div class="profesional">' + fp + (c.profesional ? '<div class="tarjeta-prof"><div class="ico">🦷</div><div><b>' + esc(c.profesional) + "</b><small>" + esc(c.especialidad_profesional) + "</small></div></div>" : "") + "</div>" : "";
