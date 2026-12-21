@@ -119,11 +119,11 @@
      Sale solo con los tratamientos que el consultorio ofrece (por el nombre de sus servicios).
      Imágenes: img/cambio/<tratamiento>-antes.svg y -despues.svg (dibujos provisionales). Para usar imágenes
      propias con el mismo nombre en .webp, cambiar SOLO la línea IMG_CAMBIO. */
-  var IMG_CAMBIO = "svg";
+  var IMG_CAMBIO = "webp";
   var TRATAMIENTOS = [
     { k: "caries", n: "Caries → resina", re: /caries|resina|restaura|odontolog[ií]a general|preventiv/i, t: "Retiramos la caries y restauramos el diente con resina de un color parecido al natural.", l: ["Con anestesia local si hace falta", "Color similar al de tu diente", "Generalmente en una cita"] },
     { k: "blanqueamiento", n: "Blanqueamiento", re: /blanque|est[eé]tica|carilla/i, t: "Aclara el tono de los dientes de forma controlada, después de revisar que dientes y encías estén sanos.", l: ["Previa valoración", "El resultado varía en cada caso", "Con cuidados indicados por el profesional"] },
-    { k: "ortodoncia", ext: "webp", n: "Ortodoncia", re: /ortodon|bracket|alineador/i, t: "Brackets o alineadores mueven los dientes poco a poco para alinearlos y mejorar la mordida.", l: ["Plan personalizado", "Controles periódicos", "La duración depende de cada caso"] },
+    { k: "ortodoncia", n: "Ortodoncia", re: /ortodon|bracket|alineador/i, t: "Brackets o alineadores mueven los dientes poco a poco para alinearlos y mejorar la mordida.", l: ["Plan personalizado", "Controles periódicos", "La duración depende de cada caso"] },
     { k: "implante", n: "Implante", re: /implant|rehabilit|pr[oó]tesis|corona/i, t: "Un implante de titanio reemplaza la raíz del diente perdido y sobre él se coloca una corona.", l: ["Requiere valoración y radiografías", "Se ve y funciona como un diente", "El tiempo depende de cada caso"] }
   ];
   var CAMBIO = { lista: [], k: "", p: 50, anim: 0, auto: null, pausa: false, vis: false, reloj: 0, lado: false, ojo: null };

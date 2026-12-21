@@ -55,8 +55,16 @@
   "iconos/icono-512.png",
   "img/cambio/caries-antes.svg",
   "img/cambio/caries-despues.svg",
+  "img/cambio/caries-antes.webp",
+  "img/cambio/caries-despues.webp",
+  "img/cambio/caries-antes-640.webp",
+  "img/cambio/caries-despues-640.webp",
   "img/cambio/blanqueamiento-antes.svg",
   "img/cambio/blanqueamiento-despues.svg",
+  "img/cambio/blanqueamiento-antes.webp",
+  "img/cambio/blanqueamiento-despues.webp",
+  "img/cambio/blanqueamiento-antes-640.webp",
+  "img/cambio/blanqueamiento-despues-640.webp",
   "img/cambio/ortodoncia-antes.svg",
   "img/cambio/ortodoncia-despues.svg",
   "img/cambio/ortodoncia-antes.webp",
@@ -64,6 +72,10 @@
   "img/cambio/ortodoncia-despues.webp",
   "img/cambio/ortodoncia-despues-640.webp",
   "img/cambio/implante-antes.svg",
-  "img/cambio/implante-despues.svg"
+  "img/cambio/implante-despues.svg",
+  "img/cambio/implante-antes.webp",
+  "img/cambio/implante-despues.webp",
+  "img/cambio/implante-antes-640.webp",
+  "img/cambio/implante-despues-640.webp"
  ]
 }
