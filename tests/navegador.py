@@ -464,6 +464,7 @@ def main():
                     pa.click("#cModo"); ok(pa.locator("#cLado img").count() == 2 and pa.is_visible("#cLado") and not pa.is_visible("#comparar"), "1.4.3: antes y después lado a lado")
                     sin_desborde(pa, "lado a lado %d px" % ancho); pa.locator("#secCambio").screenshot(path=CAP + "/lado-143-%d.png" % ancho)
                     pa.click("#cModo"); ok(pa.is_visible("#comparar") and not pa.is_visible("#cLado"), "1.4.3: vuelve a la barra")
+                    pa.locator(".cambio-imagen").screenshot(path=CAP + "/barra-143-%d.png" % ancho)
                     pa.goto(base + href); expect(pa.locator("#cDias .dia").first).to_be_visible(timeout=8000)
                     ok("Ortodoncia" in pa.inner_text("#pServicio"), "mira el cambio: la cita llega con Ortodoncia elegida")
                     pa.goto(base + "index.html"); expect(pa.locator("#secVisitanos")).to_be_visible(timeout=8000)
