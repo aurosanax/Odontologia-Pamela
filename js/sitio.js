@@ -30,13 +30,13 @@
     $("cabecera").innerHTML = '<a href="index.html">' + (logo ? '<img src="' + esc(logo) + '" alt="Logo de ' + esc(c.consultorio) + '">' : '<b style="font-size:1.5rem;color:var(--oscuro)">' + esc(c.consultorio) + "</b>") + "</a>";
     var hayPromos = D.promociones.length > 0, hayRes = D.resenas.length > 0, ini = PAGINA === "inicio" ? "" : "index.html";
     $("menu").innerHTML = [
-      ['<a href="' + (ini || "#inicio") + '">INICIO</a>', true],
-      ['<a href="' + ini + '#nosotros">NOSOTROS</a>', true],
-      ['<a href="servicios.html"' + (PAGINA === "servicios" ? ' class="activo"' : "") + ">SERVICIOS</a>", true],
-      ['<a href="servicios.html#promociones">PROMOCIONES</a>', hayPromos],
-      ['<a href="' + ini + '#secResenas">RESEÑAS</a>', hayRes && PAGINA === "inicio"],
-      ['<a href="' + ini + '#contacto">CONTACTO</a>', true],
-      ['<a class="cta" href="cita.html">AGENDAR CITA</a>', citasEnLinea(c)]
+      ['<a href="' + (ini || "#inicio") + '">Inicio</a>', true],
+      ['<a href="' + ini + '#nosotros">Nosotros</a>', true],
+      ['<a href="servicios.html"' + (PAGINA === "servicios" ? ' class="activo"' : "") + ">Servicios</a>", true],
+      ['<a href="servicios.html#promociones">Promociones</a>', hayPromos],
+      ['<a href="' + ini + '#secResenas">Reseñas</a>', hayRes && PAGINA === "inicio"],
+      ['<a href="' + ini + '#contacto">Contacto</a>', true],
+      ['<a class="cta" href="cita.html">Agendar cita</a>', citasEnLinea(c)]
     ].filter(function (x) { return x[1]; }).map(function (x) { return x[0]; }).join("");
     var redes = [["mapa_enlace", "ubicacion", "Ubicación"], ["instagram", "instagram", "Instagram"], ["facebook", "facebook", "Facebook"], ["tiktok", "tiktok", "TikTok"], ["youtube", "", "YouTube"]]
       .filter(function (r) { return url(c[r[0]]); })
@@ -57,7 +57,7 @@
     } else {
       $("mapa").innerHTML = M.embed ? iframeMapa(M.embed) : "";
       ver($("mapa"), !!M.embed);
-      $("mapaBoton").innerHTML = M.ruta ? '<a class="boton b-cita" href="' + esc(M.ruta) + '" target="_blank" rel="noopener">📍 Cómo llegar</a>' : "";
+      $("mapaBoton").innerHTML = M.ruta ? '<a class="boton b-cita" href="' + esc(M.ruta) + '" target="_blank" rel="noopener">Cómo llegar</a>' : "";
       ver($("mapaBoton"), !!M.ruta);
     }
     abiertoAhora(c);
@@ -80,10 +80,10 @@
   function iframeMapa(src) { return '<iframe src="' + esc(src) + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mapa del consultorio" allowfullscreen></iframe>'; }
   function visitanos(c, M, hor) {
     return '<div class="vis-texto"><small>UBICACIÓN</small><h2>Visítanos</h2>' +
-      (c.direccion ? "<p>📍 " + esc([c.direccion, c.ciudad].filter(Boolean).join(", ")) + "</p>" : "") +
-      (hor.length ? "<p>🕘 " + hor.map(function (h) { return esc(h.dias) + ": " + esc(h.horas); }).join("<br>") + "</p>" : "") +
+      (c.direccion ? "<p>" + esc([c.direccion, c.ciudad].filter(Boolean).join(", ")) + "</p>" : "") +
+      (hor.length ? "<p>" + hor.map(function (h) { return esc(h.dias) + ": " + esc(h.horas); }).join("<br>") + "</p>" : "") +
       '<p class="vis-ayuda">Mueve el mapa, acércalo y toca el botón para abrir la ruta desde donde estás.</p>' +
-      (M.ruta ? '<a class="boton b-blanco" href="' + esc(M.ruta) + '" target="_blank" rel="noopener">📍 Cómo llegar</a>' : "") +
+      (M.ruta ? '<a class="boton b-blanco" href="' + esc(M.ruta) + '" target="_blank" rel="noopener">Cómo llegar</a>' : "") +
       '</div><div class="vis-mapa">' + iframeMapa(M.embed) + "</div>";
   }
 
@@ -150,7 +150,7 @@
       '<button type="button" class="cambio-modo" id="cAuto"></button>' +
       '<div class="lado oculto" id="cLado"><figure><img src="' + img("antes") + '" alt="Antes: ' + esc(t.n) + ' (ilustración)"><figcaption>ANTES</figcaption></figure><figure><img src="' + img("despues") + '" alt="Después: ' + esc(t.n) + ' (ilustración)"><figcaption>DESPUÉS</figcaption></figure></div></div>' +
       '<div class="cambio-txt"><h3>' + esc(t.n) + "</h3><p>" + esc(t.t) + "</p><ul>" + t.l.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul>" +
-      '<div class="botones">' + agendar + '<button type="button" class="boton b-claro" id="cVer">▶ Ver la transformación</button><button type="button" class="boton b-claro" id="cModo" aria-pressed="false">▥ Ver lado a lado</button></div><p class="cambio-nota">Simulación ilustrativa, no es un resultado real. Cada tratamiento se define después de una valoración profesional.</p></div></div>';
+      '<div class="botones">' + agendar + '<button type="button" class="boton b-claro" id="cVer">Ver la transformación</button><button type="button" class="boton b-claro" id="cModo" aria-pressed="false">Ver lado a lado</button></div><p class="cambio-nota">Simulación ilustrativa, no es un resultado real. Cada tratamiento se define después de una valoración profesional.</p></div></div>';
     moverCambio(50);
     var comp = $("comparar"), arrastra = false;
     var aX = function (e) { var r = comp.getBoundingClientRect(); moverCambio((e.clientX - r.left) / r.width * 100); };
@@ -172,7 +172,7 @@
   }
   /* 1.4.3 · la barra se mueve sola mientras se ve; si la tocan queda en manual y a los 6 s vuelve sola (igual que en la web AUROSANAX) */
   function pararCambio() { cancelAnimationFrame(CAMBIO.anim); CAMBIO.anim = 0; }
-  function botonModo() { var b = $("cAuto"); if (b) b.textContent = CAMBIO.auto && !CAMBIO.pausa ? "✋ Pasar a manual" : "▶ Automático"; }
+  function botonModo() { var b = $("cAuto"); if (b) b.textContent = CAMBIO.auto && !CAMBIO.pausa ? "Pasar a manual" : "Automático"; }
   function girar() {
     pararCambio(); botonModo();
     if (!CAMBIO.auto || CAMBIO.pausa || !CAMBIO.vis || CAMBIO.lado) return;
@@ -186,7 +186,7 @@
   }
   function ponerLado(si) {
     CAMBIO.lado = si; ver($("comparar"), !si); ver($("cAuto"), !si); ver($("cLado"), si);
-    var b = $("cModo"); if (b) { b.textContent = si ? "⇆ Ver con la barra" : "▥ Ver lado a lado"; b.setAttribute("aria-pressed", String(si)); }
+    var b = $("cModo"); if (b) { b.textContent = si ? "Ver con la barra" : "Ver lado a lado"; b.setAttribute("aria-pressed", String(si)); }
   }
   function autoCambio(comp) {
     if (CAMBIO.auto === null) CAMBIO.auto = !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -226,7 +226,7 @@
     var est = $("portada").style; est.setProperty("--img-portada", bgUrl(pd)); est.setProperty("--img-portada-movil", bgUrl(pm || pd));
     $("pTitulo").innerHTML = esc(c.portada_titulo) + (c.portada_resaltado ? " <span>" + esc(c.portada_resaltado) + "</span>" : "") + (c.ciudad ? " en " + esc(c.ciudad.split(",")[0]) : "");
     $("pTexto").textContent = c.portada_texto || "";
-    $("pBotones").innerHTML = (citasEnLinea(c) ? '<a class="boton b-cita" href="cita.html">📅 Agendar cita en línea</a>' : "") +
+    $("pBotones").innerHTML = (citasEnLinea(c) ? '<a class="boton b-cita" href="cita.html">Agendar cita en línea</a>' : "") +
       (waLink ? '<a class="boton b-wa" href="' + esc(waLink) + '" target="_blank" rel="noopener">Agendar por WhatsApp</a>' : "");
     var fp = foto(c.foto_profesional, c.foto_profesional_movil, c.profesional || "Profesional");
     $("pFoto").innerHTML = (fp || c.profesional) ? '<div class="profesional">' + fp + (c.profesional ? '<div class="tarjeta-prof"><div class="ico">🦷</div><div><b>' + esc(c.profesional) + "</b><small>" + esc(c.especialidad_profesional) + "</small></div></div>" : "") + "</div>" : "";

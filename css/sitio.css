@@ -228,3 +228,28 @@ footer.legal p { margin:0 0 6px; }
 .privacidad-texto h2 { color:var(--oscuro); font-size:1.08rem; margin:22px 0 6px; }
 .privacidad-texto p { color:var(--texto, #334); margin:0 0 8px; line-height:1.6; }
 .nota-version { font-size:.82rem; color:var(--tenue) !important; margin-top:14px !important; }
+/* ===== 1.4.5 · diseño premium: letras propias, títulos serenos, sin emojis ni adornos (colores del panel intactos) ===== */
+@font-face { font-family:"Odonto Titulos"; src:url("../fuentes/titulos.woff2") format("woff2"); font-weight:100 900; font-display:swap; }
+@font-face { font-family:"Odonto Texto"; src:url("../fuentes/texto.woff2") format("woff2"); font-weight:300 900; font-display:swap; }
+body { font-family:"Odonto Texto",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+h1, h2, h3, h4, .titulo, .tarjeta-prof b, .cal-cab b { font-family:"Odonto Titulos","Odonto Texto",system-ui,sans-serif; text-wrap:balance; }
+.portada h1 { font-weight:600; letter-spacing:-.018em; line-height:1.1; }
+.portada h1 span { color:var(--principal); font-weight:400; }
+.titulo { font-size:1.75rem; font-weight:600; letter-spacing:-.012em; line-height:1.2; margin-bottom:22px; }
+.titulo::before, .titulo::after { display:none; }
+nav.menu { gap:2px; }
+nav.menu a { text-transform:none; font-weight:600; font-size:.95rem; letter-spacing:0; }
+.tarjeta h3 { text-transform:none; letter-spacing:0; font-size:1.2rem; font-weight:600; }
+.confianza h3 { text-transform:none; font-size:1.08rem; font-weight:600; }
+.cambio-txt h3 { font-weight:600; }
+.boton { font-weight:600; letter-spacing:.005em; }
+.tarjeta:hover, .redes a:hover, .boton:hover { transform:none; }
+.tarjeta { box-shadow:0 1px 2px rgba(2,62,138,.06), 0 12px 32px -18px rgba(2,62,138,.28); border-color:var(--borde); }
+.tarjeta:hover { box-shadow:0 1px 2px rgba(2,62,138,.06), 0 12px 32px -18px rgba(2,62,138,.28); }
+.caja, .cambio-caja, .confianza { box-shadow:0 12px 32px -20px rgba(2,62,138,.22); }
+.pie-contacto .ico { display:none; }
+.boton:focus-visible, nav.menu a:focus-visible, .cambio-chips button:focus-visible, .cambio-modo:focus-visible { outline:3px solid var(--claro); outline-offset:2px; }
+@media (max-width:800px) { nav.menu a { font-size:.86rem; padding:7px 9px; } .titulo { font-size:1.55rem; } }
+@media (max-width:380px) { nav.menu a { font-size:.8rem; padding:7px 6px; } }
+main.contenedor { padding-top:42px; }
+@media (max-width:420px) { nav.menu { gap:0; padding-left:4px; padding-right:4px; justify-content:space-between; } nav.menu a { font-size:.83rem; padding:7px 8px; } }
