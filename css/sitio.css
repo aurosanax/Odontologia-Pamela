@@ -58,7 +58,7 @@ section.bloque { margin-bottom:46px; scroll-margin-top:70px; }
 .rejilla.centrada { grid-template-columns:repeat(auto-fit,minmax(250px,340px)); justify-content:center; }
 .tarjeta { background:#fff; border:1px solid #e3f3f8; border-radius:16px; padding:10px 10px 18px; box-shadow:0 6px 18px rgba(0,0,0,.07); text-align:center; transition:transform .2s, box-shadow .2s; display:flex; flex-direction:column; }
 .tarjeta:hover { transform:translateY(-4px); box-shadow:0 12px 26px rgba(0,119,182,.16); }
-.tarjeta img { width:100%; height:165px; object-fit:cover; border-radius:12px; margin-bottom:12px; background:var(--suave); }
+.tarjeta img { display:block; width:100%; height:auto; aspect-ratio:3 / 2; object-fit:contain; border-radius:12px; margin-bottom:12px; background:var(--suave); }
 .tarjeta h3 { color:var(--oscuro); margin:4px 0 8px; font-size:1rem; text-transform:uppercase; letter-spacing:.3px; }
 .tarjeta p { font-size:.9rem; margin:0 0 10px; color:#334; padding:0 6px; flex:1; }
 .tarjeta .datos { font-size:.85rem; color:var(--tenue); margin-bottom:10px; }
@@ -142,7 +142,7 @@ footer.legal p { margin:0 0 6px; }
   .mapa iframe { height:270px; } .flotante { font-size:.85rem; padding:10px 14px; }
   .campos { grid-template-columns:1fr; }
 }
-@media (max-width:560px) { .rejilla, .rejilla.centrada { grid-template-columns:1fr; } .tarjeta img { height:185px; } .titulo::before, .titulo::after { flex-basis:40px; } }
+@media (max-width:560px) { .rejilla, .rejilla.centrada { grid-template-columns:1fr; } .titulo::before, .titulo::after { flex-basis:40px; } }
 /* ===== 1.4.0 · Agenda fácil: calendario táctil, «Lo más pronto», horas por mañana y tarde, «Mi cita» ===== */
 .mi-cita-enlace { text-align:center; margin:0 0 16px; font-weight:600; }
 .mc-titulo { color:var(--oscuro); margin:0 0 6px; font-size:1.2rem; }
