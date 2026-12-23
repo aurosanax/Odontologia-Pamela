@@ -171,3 +171,100 @@ input.bien { border-color:var(--ok) !important; } input.mal { border-color:var(-
 .dia-horario > *, .dia-horario .rango { min-width:0; }
 .dia-horario input[type=time] { min-width:0; width:100%; }
 @media (max-width:720px) { .dia-horario { grid-template-columns:minmax(0,1fr); } }
+
+/* 1.4.7 · instalador premium (solo aspecto; mismas ids y lógica) */
+@font-face { font-family:"Odonto Titulos"; src:url("../fuentes/titulos.woff2") format("woff2"); font-weight:100 900; font-display:swap; }
+@font-face { font-family:"Odonto Texto"; src:url("../fuentes/texto.woff2") format("woff2"); font-weight:300 900; font-display:swap; }
+body.instalador { font-family:"Odonto Texto",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; font-size:16px; }
+body.instalador h1, body.instalador h3 { font-family:"Odonto Titulos","Odonto Texto",system-ui,sans-serif; text-wrap:balance; }
+body.instalador h1 { font-size:1.7rem; font-weight:600; letter-spacing:-.015em; }
+body.instalador .nota, body.instalador .campo small { font-size:.9rem; }
+body.instalador .tarjeta { padding:20px 18px; border-radius:18px; box-shadow:0 6px 22px rgba(2,62,138,.07); }
+body.instalador .tarjeta h3 { font-size:1.12rem; font-weight:600; }
+.ins-progreso { position:sticky; top:0; z-index:20; background:var(--fondo); padding:10px 0 12px; margin-bottom:6px; }
+.ins-paso-n { margin:0 0 8px; font-weight:700; color:var(--oscuro); font-size:.95rem; }
+.ins-progreso ol { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+.ins-progreso li { display:flex; flex-direction:column; align-items:center; gap:4px; font-size:.82rem; color:var(--tenue); position:relative; }
+.ins-progreso li::before { content:""; position:absolute; top:15px; left:-50%; width:100%; height:3px; background:var(--borde); z-index:0; }
+.ins-progreso li:first-child::before { display:none; }
+.ins-progreso li i { position:relative; z-index:1; width:32px; height:32px; border-radius:50%; background:#fff; border:2px solid var(--borde); display:flex; align-items:center; justify-content:center; font-style:normal; font-weight:700; color:var(--tenue); }
+.ins-progreso li.hecho i { background:var(--ok); border-color:var(--ok); color:#fff; font-size:0; }
+.ins-progreso li.hecho i::after { content:"\2713"; font-size:1rem; }
+.ins-progreso li.hecho::before, .ins-progreso li.actual::before { background:var(--ok); }
+.ins-progreso li.actual i { border-color:var(--principal); color:var(--oscuro); box-shadow:0 0 0 4px rgba(0,119,182,.16); }
+.ins-progreso li.actual span { color:var(--oscuro); font-weight:700; }
+body.instalador .ins-guia { list-style:none; counter-reset:g; padding:0; margin:0 0 10px; }
+body.instalador .ins-guia li { counter-increment:g; position:relative; padding:12px 12px 12px 48px; margin:0 0 8px; background:#f5f9fc; border:1px solid var(--borde); border-radius:14px; line-height:1.45; }
+body.instalador .ins-guia li::before { content:counter(g); position:absolute; left:12px; top:12px; width:26px; height:26px; border-radius:50%; background:var(--principal); color:#fff; font-weight:700; font-size:.9rem; display:flex; align-items:center; justify-content:center; }
+body.instalador input { min-height:48px; }
+body.instalador .btn { min-height:48px; font-size:1rem; }
+body.instalador #btnInstalar { min-height:58px; font-size:1.1rem; border-radius:14px; box-shadow:0 8px 20px rgba(2,62,138,.22); }
+body.instalador #btnInstalar[disabled] { box-shadow:none; }
+@media (prefers-reduced-motion:reduce) { .ins-barra span { transition:none; } }
+
+/* 1.4.7 · panel premium: menú abajo (celular) / al costado (computadora), Inicio con próxima cita */
+body.con-menu { font-family:"Odonto Texto",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; font-size:16px; }
+body.con-menu h2, body.con-menu h3 { font-family:"Odonto Titulos","Odonto Texto",system-ui,sans-serif; text-wrap:balance; }
+.ico-p { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+.menu-wrap { display:none; }
+body.con-menu .menu-wrap { display:flex; }
+body.con-menu .pestanas-in { display:contents; }
+.menu-marca, .menu-pie { display:none; }
+.menu-wrap button, .menu-wrap a.menu-link { font:inherit; }
+#pestanas button i, #btnMas i, .hoja-mas-caja i { font-style:normal; display:flex; align-items:center; justify-content:center; }
+.cabeza .saludo { flex:1; min-width:200px; } .cabeza .saludo h2 { margin:0; font-size:1.45rem; font-weight:600; letter-spacing:-.01em; } .cabeza .saludo small { color:var(--tenue); font-size:.92rem; }
+.proxima { background:linear-gradient(135deg,var(--oscuro),var(--principal)); color:#fff; border-radius:18px; padding:16px 18px; margin-bottom:14px; box-shadow:0 10px 26px rgba(2,62,138,.22); }
+.proxima small { opacity:.85; font-size:.88rem; }
+.proxima-fila { display:flex; align-items:center; gap:14px; margin-top:6px; }
+.proxima-fila > b { font-family:"Odonto Titulos",system-ui,sans-serif; font-size:1.9rem; font-weight:600; letter-spacing:-.02em; }
+.proxima-fila > div { flex:1; min-width:0; } .proxima-fila strong { display:block; font-size:1.05rem; } .proxima-fila span { display:block; opacity:.85; font-size:.9rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.proxima .btn-wa { min-height:44px; }
+.listo-lista .check { display:flex; gap:10px; align-items:flex-start; padding:8px 0; border-top:1px solid #eef3f7; font-size:.95rem; line-height:1.4; }
+.listo-lista .check:first-of-type { border-top:0; }
+.listo-lista .check b { width:22px; height:22px; border-radius:50%; border:2px solid #c3d3e0; flex:none; margin-top:1px; }
+.listo-lista .btn { margin-top:10px; }
+.vacio-lindo { text-align:center; color:var(--tenue); padding:18px 8px; font-size:.95rem; }
+.cifras .cifra { border-radius:16px; } .cifra span { font-size:.88rem; }
+@media (max-width:899px) {
+  body.con-menu { padding-bottom:88px; }
+  body.con-menu .menu-wrap { position:fixed; left:0; right:0; bottom:0; z-index:60; background:#fff; border-top:1px solid var(--borde); padding:6px 4px calc(8px + env(safe-area-inset-bottom)); box-shadow:0 -6px 24px rgba(15,40,70,.08); }
+  #pestanas button.sec2 { display:none; }
+  #pestanas button, #btnMas { flex:1; position:relative; min-height:56px; border:0; background:none; color:var(--tenue); font-size:.8rem; font-weight:600; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; cursor:pointer; padding:0; border-radius:0; }
+  #pestanas button i, #btnMas i { width:54px; height:30px; border-radius:15px; }
+  #pestanas button.activa, #btnMas.activa { color:var(--oscuro); font-weight:800; background:none; }
+  #pestanas button.activa i, #btnMas.activa i { background:#d9edf8; }
+  #pestanas .globo { position:absolute; top:2px; right:50%; margin-right:-26px; margin-left:0; }
+  .hoja-mas { position:fixed; inset:0; z-index:55; background:rgba(10,20,30,.45); opacity:0; pointer-events:none; transition:opacity .2s; }
+  .hoja-mas.abierta { opacity:1; pointer-events:auto; }
+  .hoja-mas-caja { position:absolute; left:0; right:0; bottom:0; background:#fff; border-radius:22px 22px 0 0; padding:18px 16px calc(100px + env(safe-area-inset-bottom)); display:grid; grid-template-columns:1fr 1fr; gap:10px; transform:translateY(30px); transition:transform .2s; }
+  .hoja-mas.abierta .hoja-mas-caja { transform:none; }
+  .hoja-mas-caja button, .hoja-mas-caja a { min-height:52px; display:flex; align-items:center; gap:10px; padding:0 12px; background:#f3f8fc; color:var(--texto); border:1px solid var(--borde); border-radius:14px; font-size:.95rem; font-weight:600; text-decoration:none; cursor:pointer; }
+  .hoja-mas-caja .sal { color:var(--mal); }
+  .barra-in .btn { display:none; } 
+}
+@media (min-width:900px) {
+  body.con-menu .barra, .hoja-mas { display:none; }
+  body.con-menu .menu-wrap { position:fixed; left:0; top:0; bottom:0; width:240px; flex-direction:column; gap:2px; background:#0b2a4a; padding:18px 12px; overflow-y:auto; z-index:40; }
+  body.con-menu .menu-marca { display:flex; gap:10px; align-items:center; color:#fff; margin:0 4px 18px; }
+  .menu-marca img { width:40px; height:40px; border-radius:12px; background:#fff; object-fit:contain; padding:3px; }
+  .menu-marca b { display:block; font-size:.98rem; line-height:1.2; } .menu-marca small { color:#a9c3dc; font-size:.8rem; }
+  body.con-menu .pestanas-in { display:flex; flex-direction:column; gap:2px; overflow:visible; padding:0; }
+  #pestanas button { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:0 12px; background:none; border:0; border-radius:12px; color:#cfe0ef; font-size:.98rem; font-weight:500; cursor:pointer; text-align:left; position:relative; }
+  #pestanas button:hover { background:#123a63; color:#fff; }
+  #pestanas button.activa { background:#1a4f80; color:#fff; font-weight:700; }
+  #pestanas .globo { margin-left:auto; }
+  #btnMas { display:none; }
+  body.con-menu .menu-pie { display:block; margin-top:auto; padding-top:12px; border-top:1px solid #1d4468; }
+  button.menu-link { width:100%; background:none; border:0; cursor:pointer; text-align:left; font-size:1rem; }
+  .menu-link { display:flex; align-items:center; gap:10px; min-height:44px; padding:0 12px; color:#cfe0ef; text-decoration:none; border-radius:12px; } .menu-link:hover { background:#123a63; color:#fff; }
+  body.con-menu #vApp > main.contenido { margin:0 0 0 240px; max-width:none; padding:26px 34px 40px; }
+}
+#pestanas button:focus-visible, #btnMas:focus-visible, .hoja-mas-caja button:focus-visible { outline:3px solid var(--principal); outline-offset:2px; }
+@media (prefers-reduced-motion:reduce) { .hoja-mas, .hoja-mas-caja { transition:none; } }
+/* 1.4.7 · medidas de la skill premium: letra de 13 px o más y toques de 44 px o más */
+body.con-menu small, body.con-menu th, body.instalador small, #pestanas button span, #btnMas, .menu-marca small, .campo small, .ayuda { font-size:max(13px,.82rem); }
+body.con-menu .btn, body.con-menu .chip, body.instalador .btn, body.con-menu .btn-ojo, body.instalador .btn-ojo { min-height:44px; }
+body.con-menu .btn-peq { padding-top:10px; padding-bottom:10px; }
+body.con-menu .btn-ojo, body.instalador .btn-ojo { width:44px; height:44px; right:2px; }
+body.con-menu .chip { padding-top:10px; padding-bottom:10px; }
+.barra-in .nom small { font-size:13px; }

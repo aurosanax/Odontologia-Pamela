@@ -125,24 +125,41 @@
   function salirLocal() {
     clearInterval(S.reloj); borrarSesion(); S.token = "";
     document.querySelectorAll(".velo").forEach(function (v) { v.remove(); });
-    $("vApp").classList.add("oculto"); $("vAcceso").classList.remove("oculto"); mostrar("fIngreso");
+    document.body.classList.remove("con-menu"); $("vApp").classList.add("oculto"); $("vAcceso").classList.remove("oculto"); mostrar("fIngreso");
   }
   $("btnSalir").addEventListener("click", function () { var t = S.token; O.api("cerrar", { token: t }).catch(function () {}); salirLocal(); O.aviso("Sesión cerrada."); });
 
+  $("btnSalirMenu").addEventListener("click", function () { $("btnSalir").click(); });
+  var PRIN = ["inicio", "agenda", "citas", "pacientes"];
+  function ico(k) { return '<i><svg class="ico-p" aria-hidden="true"><use href="#p-' + String(k).toLowerCase().replace("resenas", "resenas") + '"/></svg></i>'; }
+  function cerrarMas() { $("hojaMas").classList.remove("abierta"); $("btnMas").setAttribute("aria-expanded", "false"); }
+  $("btnMas").addEventListener("click", function () { var a = $("hojaMas").classList.toggle("abierta"); this.setAttribute("aria-expanded", a ? "true" : "false"); });
+  $("hojaMas").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-ir],[data-salir]");
+    if (e.target === this || (!b && !e.target.closest("a"))) { if (e.target === this) cerrarMas(); return; }
+    if (!b) { cerrarMas(); return; }
+    cerrarMas(); if (b.hasAttribute("data-salir")) $("btnSalir").click(); else ir(b.getAttribute("data-ir"));
+  });
   function entrar(res) {
     $("vAcceso").classList.add("oculto"); $("vApp").classList.remove("oculto");
-    $("bQuien").textContent = S.nombre + " · " + S.rol;
+    $("bQuien").textContent = S.nombre + " · " + S.rol; $("mQuien").textContent = S.nombre + " · " + S.rol;
     pintarBarra(res);
+    document.body.classList.add("con-menu");
     $("pestanas").innerHTML = SECCIONES.filter(function (s) { return s[2] || dueno(); })
-      .map(function (s) { return '<button type="button" data-s="' + s[0] + '">' + s[1] + (s[0] === "citas" ? '<span class="globo oculto" id="globoCitas"></span>' : "") + "</button>"; }).join("");
+      .map(function (s) { return '<button type="button" data-s="' + s[0] + '"' + (PRIN.indexOf(s[0]) < 0 ? ' class="sec2"' : "") + '>' + ico(s[0]) + "<span>" + s[1] + "</span>" + (s[0] === "citas" ? '<span class="globo oculto" id="globoCitas"></span>' : "") + "</button>"; }).join("");
+    $("hojaCaja").innerHTML = SECCIONES.filter(function (s) { return PRIN.indexOf(s[0]) < 0 && (s[2] || dueno()); })
+      .map(function (s) { return '<button type="button" data-ir="' + s[0] + '">' + ico(s[0]) + "<span>" + s[1] + "</span></button>"; }).join("") +
+      '<a href="index.html" target="_blank" rel="noopener">' + ico("ver") + "<span>Ver página</span></a>" +
+      '<button type="button" data-salir="1" class="sal">' + ico("salir") + "<span>Salir</span></button>" +
+      '<p class="nota centro" style="grid-column:1/-1;margin:4px 0 0">Versión ' + esc((window.ODONTO_CONFIG || {}).VERSION || "") + "</p>";
     S.ultima = res.ultima_creada || "";
     clearInterval(S.reloj); S.reloj = setInterval(vigilar, 60000);
     ir(S.sec);
     seguro(pedir("lista", { pestana: "Servicios" }).then(function (r) { if (r.ok) S.servicios = r.datos; }));
   }
   function pintarBarra(res) {
-    if (res.consultorio) { $("bConsultorio").textContent = res.consultorio; document.title = "Panel · " + res.consultorio; }
-    var f = O.url(S.conf.favicon); if (f) $("bLogo").src = f;
+    if (res.consultorio) { $("bConsultorio").textContent = res.consultorio; $("mConsultorio").textContent = res.consultorio; document.title = "Panel · " + res.consultorio; }
+    var f = O.url(S.conf.favicon); if (f) { $("bLogo").src = f; $("mLogo").src = f; }
   }
   /* Aviso de citas nuevas (cada minuto) */
   function vigilar() {
@@ -163,6 +180,7 @@
     if (!SECCIONES.some(function (s) { return s[0] === sec && (s[2] || dueno()); })) sec = "inicio";
     S.sec = sec;
     document.querySelectorAll("#pestanas button").forEach(function (b) { b.classList.toggle("activa", b.getAttribute("data-s") === sec); });
+    $("btnMas").classList.toggle("activa", PRIN.indexOf(sec) < 0); cerrarMas();
     if (sec === "citas") { var g = $("globoCitas"); if (g) g.classList.add("oculto"); }
     $("sec").innerHTML = '<div class="cargando">Cargando…</div>';
     var f = { inicio: vInicio, agenda: vAgenda, citas: vCitas, pacientes: vPacientes, config: vConfig, usuarios: vUsuarios, papelera: vPapelera, bitacora: vBitacora, cuenta: vCuenta }[sec] || function () { return vLista(sec); };
@@ -180,12 +198,18 @@
       var manana = (x[2].datos || []).filter(function (c) { return c.estado === "Pendiente" || c.estado === "Confirmada"; });
       var faltan = manana.filter(function (c) { return !c.recordado; }).length;
       pintarBarra(r);
-      $("sec").innerHTML = '<div class="cabeza"><h2>Hola, ' + esc(S.nombre) + '</h2><button class="btn btn-p" id="btnNueva">+ Nueva cita</button><button class="btn btn-g" id="btnEnlace">🔗 Enlace de citas</button><button class="btn btn-g oculto" id="btnApp">Instalar como app</button></div>' +
+      var ahora = new Date(), hh = ("0" + ahora.getHours()).slice(-2) + ":" + ("0" + ahora.getMinutes()).slice(-2);
+      var saludo = ahora.getHours() < 12 ? "Buenos días" : ahora.getHours() < 19 ? "Buenas tardes" : "Buenas noches";
+      var prox = citas.filter(function (c) { return (c.estado === "Pendiente" || c.estado === "Confirmada") && String(c.hora) >= hh; })[0];
+      var avs = (r.avisos || []);
+      $("sec").innerHTML = '<div class="cabeza"><div class="saludo"><h2>' + saludo + ", " + esc(String(S.nombre).split(" ")[0]) + '</h2><small>' + esc(fecha(hoy())) + '</small></div><button class="btn btn-p" id="btnNueva">+ Nueva cita</button><button class="btn btn-g" id="btnEnlace">🔗 Enlace de citas</button><button class="btn btn-g oculto" id="btnApp">Instalar como app</button></div>' +
+        (prox ? '<div class="proxima"><small>Próxima cita</small><div class="proxima-fila"><b>' + esc(prox.hora) + '</b><div><strong>' + esc(prox.nombre) + '</strong><span>' + esc(prox.servicio || "") + '</span></div>' + (O.wa(prox.celular) ? '<button type="button" class="btn btn-wa btn-peq" id="btnProxWa"><svg class="ico-p" aria-hidden="true"><use href="#p-wa"/></svg>WhatsApp</button>' : "") + "</div></div>" : "") +
         '<div class="cifras"><div class="cifra"><b>' + (r.hoy || 0) + '</b><span>Citas de hoy</span></div><div class="cifra"><b>' + (r.pendientes || 0) + '</b><span>Por confirmar</span></div><div class="cifra"><b>' + (r.semana || 0) + "</b><span>Próximos 7 días</span></div></div>" +
-        (r.avisos && r.avisos.length ? '<div class="tarjeta"><h3>Para revisar</h3><ul class="avisos-lista">' + r.avisos.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("") + "</ul></div>" : "") +
-        '<div class="tarjeta"><h3>Hoy · ' + esc(fecha(hoy())) + "</h3>" + (citas.length ? '<div id="listaHoy"></div>' : '<p class="nota">No hay citas para hoy.</p>') + "</div>" +
-        (manana.length ? '<div class="tarjeta"><h3>🔔 Recordar citas de mañana · ' + esc(fecha(man)) + '</h3><p class="nota">' + (faltan ? (faltan === 1 ? "Falta 1" : "Faltan " + faltan) + " por recordar. Toca «Recordar»: se abre WhatsApp con el mensaje listo y queda anotado." : "✓ Ya recordaste todas las citas de mañana.") + '</p><div id="listaManana"></div></div>' : "") +
-        '<p class="nota centro">Versión ' + esc(r.version || "") + " · los datos se guardan en tu hoja de Google.</p>";
+        (avs.length ? '<div class="tarjeta listo-lista"><h3>Deja tu consultorio listo</h3>' + avs.map(function (a) { return '<div class="check"><b class="no"></b><span>' + esc(a) + "</span></div>"; }).join("") + (dueno() ? '<button type="button" class="btn btn-g btn-peq" id="btnIrConf">Ir a Configuración</button>' : "") + "</div>" : "") +
+        '<div class="tarjeta"><h3>Hoy</h3>' + (citas.length ? '<div id="listaHoy"></div>' : '<div class="vacio-lindo">Hoy no hay citas. Toca «+ Nueva cita» o comparte tu enlace de citas.</div>') + "</div>" +
+        (manana.length ? '<div class="tarjeta"><h3>🔔 Recordar citas de mañana · ' + esc(fecha(man)) + '</h3><p class="nota">' + (faltan ? (faltan === 1 ? "Falta 1" : "Faltan " + faltan) + " por recordar. Toca «Recordar»: se abre WhatsApp con el mensaje listo y queda anotado." : "✓ Ya recordaste todas las citas de mañana.") + '</p><div id="listaManana"></div></div>' : "");
+      if (prox && $("btnProxWa")) $("btnProxWa").onclick = function () { window.open(O.wa(prox.celular, textoWa("", prox)), "_blank", "noopener"); };
+      if ($("btnIrConf")) $("btnIrConf").onclick = function () { ir("config"); };
       if (citas.length) pintarCitas($("listaHoy"), citas, false);
       if (manana.length) pintarCitas($("listaManana"), manana, false);
       $("btnNueva").onclick = function () { modalCita(null); };

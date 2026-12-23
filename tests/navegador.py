@@ -29,6 +29,13 @@ def preparar(ctx):
     ctx.route("https://www.google.com/**", lambda route: route.fulfill(status=200, content_type="text/html", body="<html><body>mapa</body></html>"))
     ctx.route("https://drive.google.com/**", lambda route: route.fulfill(status=200, content_type="image/webp", body=open(os.path.join(RAIZ, "img/general-640.webp"), "rb").read()))
 
+def ir_sec(page, sec):
+    """1.4.7 · va a una sección del panel: en el celular las secundarias están en «Más»."""
+    b = page.locator("#pestanas [data-s=%s]" % sec)
+    if b.is_visible(): b.click()
+    else:
+        page.click("#btnMas"); page.click("#hojaMas [data-ir=%s]" % sec)
+
 def vigilar(page, errores):
     page.on("response", lambda r: errores.append("404: " + r.url) if r.status == 404 else None)
     page.on("pageerror", lambda e: errores.append("pageerror: " + str(e)))
@@ -113,11 +120,11 @@ def main():
             expect(pg.locator("#aviso")).to_contain_text("incorrectos", timeout=6000)
             pg.fill("#lClave", "claveSegura1"); pg.click("#btnIngresar")
             expect(pg.locator("#vApp")).to_be_visible(timeout=8000)
-            expect(pg.locator(".avisos-lista")).to_contain_text("WhatsApp")
+            expect(pg.locator(".listo-lista")).to_contain_text("WhatsApp")
             ok(pg.locator("#pestanas button").count() == 13, "panel dueño: 13 secciones (con Agenda y Pacientes)")
             pg.screenshot(path=CAP + "/pc-panel-inicio.png", full_page=True)
 
-            pg.click("[data-s=config]"); expect(pg.locator("#btnGuardarConf")).to_be_visible(timeout=8000)
+            ir_sec(pg, "config"); expect(pg.locator("#btnGuardarConf")).to_be_visible(timeout=8000)
             pg.screenshot(path=CAP + "/pc-panel-config.png", full_page=True)
             pg.fill("#k_whatsapp", "0991234567"); pg.fill("#k_direccion", "Av. Prueba 123 y Calle Ficticia")
             pg.fill("#k_instagram", "https://instagram.com/consultorio.prueba"); pg.fill("#k_mapa_enlace", "https://maps.google.com/?q=prueba")
@@ -145,25 +152,25 @@ def main():
             cfg = {r["clave"]: r["valor"] for r in sim("/_tabla?n=Configuracion")}
             ok(cfg["foto_profesional"] == "img/profesional.webp", "foto: volver a la original")
 
-            pg.click("[data-s=Resenas]"); pg.click("#btnNuevo")
+            ir_sec(pg, "Resenas"); pg.click("#btnNuevo")
             pg.fill("[data-c=nombre]", "Paciente Prueba R."); pg.fill("[data-c=texto]", "Atención muy amable y clara (reseña de prueba).")
             pg.click(".ventana >> text=Guardar"); expect(pg.locator("#aviso")).to_contain_text("Guardado", timeout=8000)
-            pg.click("[data-s=Promociones]"); pg.click("#btnNuevo")
+            ir_sec(pg, "Promociones"); pg.click("#btnNuevo")
             pg.fill("[data-c=titulo]", "Limpieza + revisión"); pg.fill("[data-c=precio]", "25"); pg.fill("[data-c=descripcion]", "Promoción de prueba.")
             pg.set_input_files(".ventana input[type=file]", foto_prueba()); pg.click(".ventana >> text=Guardar foto")
             pg.wait_for_function("(document.querySelector('.ventana [data-c=foto]')||{}).value", timeout=8000)
             ok(pg.input_value(".ventana [data-c=foto]").startswith("https://drive.google.com/thumbnail"), "promoción: foto subida desde el formulario")
             pg.click(".ventana >> text=Guardar"); expect(pg.locator("#aviso")).to_contain_text("Guardado", timeout=8000)
-            pg.click("[data-s=Servicios]"); pg.locator("#items [data-a=editar]").first.click()
+            ir_sec(pg, "Servicios"); pg.locator("#items [data-a=editar]").first.click()
             pg.fill("[data-c=precio]", "20"); pg.click(".ventana >> text=Guardar"); expect(pg.locator("#aviso")).to_contain_text("Guardado", timeout=8000)
             pg.locator("#items [data-a=borrar]").nth(5).click(); pg.click(".ventana >> text=Sí, a la papelera"); expect(pg.locator("#aviso")).to_contain_text("papelera", timeout=8000)
-            pg.click("[data-s=papelera]"); pg.click("tbody [data-i='0']"); expect(pg.locator("#aviso")).to_contain_text("Restaurado", timeout=8000)
+            ir_sec(pg, "papelera"); pg.click("tbody [data-i='0']"); expect(pg.locator("#aviso")).to_contain_text("Restaurado", timeout=8000)
             ok(len(sim("/_tabla?n=Servicios")) == 6, "papelera: servicio eliminado y restaurado")
-            pg.click("[data-s=usuarios]"); pg.click("#btnNuevoU")
+            ir_sec(pg, "usuarios"); pg.click("#btnNuevoU")
             ok(pg.locator(".ventana .btn-ojo").count() == 1, "usuarios: ojito en la clave nueva")
             pg.fill("#uU", "secre"); pg.fill("#uN", "Secretaria Prueba"); pg.fill("#uC", "claveSecre1"); pg.click(".ventana >> text=Guardar")
             expect(pg.locator("#aviso")).to_contain_text("Usuario guardado", timeout=8000)
-            pg.click("[data-s=bitacora]"); expect(pg.locator("#bFilas tr").first).to_be_visible(timeout=8000)
+            ir_sec(pg, "bitacora"); expect(pg.locator("#bFilas tr").first).to_be_visible(timeout=8000)
             ok(pg.locator("#bFilas tr").count() >= 8, "bitácora con registros (%d)" % pg.locator("#bFilas tr").count())
             pg.screenshot(path=CAP + "/pc-panel-bitacora.png", full_page=True)
 
@@ -237,7 +244,7 @@ def main():
             pg.fill("#lUsuario", "secre"); pg.fill("#lClave", "claveSecre1"); pg.click("#btnIngresar")
             expect(pg.locator("#vApp")).to_be_visible(timeout=8000)
             ok(pg.locator("#pestanas button").count() == 5, "secretaria: solo Inicio, Agenda, Citas, Pacientes y Mi clave")
-            pg.click("[data-s=citas]"); pg.click("[data-f=proximas]")
+            ir_sec(pg, "citas"); pg.click("[data-f=proximas]")
             tarjeta = pg.locator(".cita", has_text="Paciente Prueba Celular")
             expect(tarjeta).to_be_visible(timeout=8000)
             pg.screenshot(path=CAP + "/cel-panel-citas.png", full_page=True)
@@ -255,7 +262,7 @@ def main():
             expect(pg.locator(".ventana h3")).to_contain_text("Cita cancelada", timeout=8000); pg.click(".ventana >> text=Ahora no")
             cita = [c for c in sim("/_tabla?n=Citas") if c["nombre"] == "Paciente Prueba Celular"][0]
             ok(cita["hora"] == nueva and cita["estado"] == "Cancelada" and cita["motivo"] == "paciente pidió otra fecha" and cita["actualizado_por"] == "secre", "citas: confirmar, cambiar a %s y cancelar con motivo desde el celular" % nueva)
-            pg.click("[data-s=inicio]"); pg.click("#btnNueva")
+            ir_sec(pg, "inicio"); pg.click("#btnNueva")
             pg.fill("#mNombre", "Paciente Prueba Llamada"); pg.fill("#mCel", "0990000012")
             pg.fill("#mHora", "08:00"); pg.click(".ventana >> text=Guardar cita")
             expect(pg.locator(".ventana h3")).to_contain_text("Cita guardada", timeout=8000)
@@ -275,7 +282,7 @@ def main():
             ok([c for c in sim("/_tabla?n=Citas") if c["nombre"] == "Paciente Prueba Mañana"][0]["recordado"] != "", "recordar: queda anotado en la hoja")
             pg.screenshot(path=CAP + "/cel-panel-recordar.png", full_page=True)
             # 1.1.0 · pacientes e historial
-            pg.click("[data-s=pacientes]")
+            ir_sec(pg, "pacientes")
             expect(pg.locator("#pLista")).to_contain_text("Paciente Prueba Celular", timeout=8000)
             pg.fill("#pBuscar", "0013"); ok(pg.locator("#pLista .cita").count() == 1, "pacientes: buscar por celular")
             pg.locator("#pLista [data-a=ver]").first.tap()
@@ -283,7 +290,7 @@ def main():
             ok("Historial" in pg.inner_text(".ventana h3"), "pacientes: historial del paciente")
             pg.screenshot(path=CAP + "/cel-panel-pacientes.png"); pg.click(".ventana >> text=Cerrar")
             sin_desborde(pg, "panel pacientes")
-            pg.click("#btnSalir"); expect(pg.locator("#fIngreso")).to_be_visible(timeout=6000)
+            pg.click("#btnMas"); pg.click("#hojaMas [data-salir]"); expect(pg.locator("#fIngreso")).to_be_visible(timeout=6000)
             ok(True, "salir: vuelve al ingreso")
             ok(sim("/_formulas") == [], "ningún texto quedó como fórmula en la hoja")
             ctx.close()
@@ -304,7 +311,7 @@ def main():
             for est in ["vigente", "no_existe"]:
                 c, q = lic_ctx(est); pl = c.new_page(); pl.goto(base + "panel.html"); pl.wait_for_timeout(900)
                 ok(pl.locator("#iasynLicPausa, #iasynLicAviso").count() == 0, "licencia %s: no se ve nada" % est)
-                ok(len(q) == 1 and ("exec=" + urllib.parse.quote(URL_FALSA, safe="")) in q[0] and "version=1.4.6" in q[0], "licencia %s: pregunta a la tienda con SU /exec" % est); c.close()
+                ok(len(q) == 1 and ("exec=" + urllib.parse.quote(URL_FALSA, safe="")) in q[0] and "version=1.4.7" in q[0], "licencia %s: pregunta a la tienda con SU /exec" % est); c.close()
             c, q = lic_ctx("aviso"); pl = c.new_page(); pl.goto(base + "panel.html"); pl.wait_for_timeout(900)
             ok("vence en 3 días" in pl.inner_text("#iasynLicAviso"), "licencia por vencer: aviso en el panel"); pl.goto(base + "index.html"); pl.wait_for_timeout(900)
             ok(pl.locator("#iasynLicAviso").count() == 0, "licencia por vencer: los pacientes no ven el aviso"); c.close()
@@ -394,7 +401,7 @@ def main():
             pa.click(".velo.abajo >> text=Copiar"); expect(pa.locator(".velo.abajo")).to_contain_text("Enlace copiado", timeout=3000); ok(True, "enlace de citas: copiar")
             pa.screenshot(path=CAP + "/cel-enlace-citas.png")
             pa.mouse.click(195, 40); pa.wait_for_timeout(200); ok(pa.locator(".velo").count() == 0, "enlace de citas: se cierra tocando afuera")
-            pa.click("[data-s=agenda]"); expect(pa.locator("#agLista")).to_be_visible(timeout=8000)
+            ir_sec(pa, "agenda"); expect(pa.locator("#agLista")).to_be_visible(timeout=8000)
             for _ in range(5):
                 if pa.locator(".ag-libre").count(): break
                 pa.click("#agSig"); expect(pa.locator("#agLista")).to_be_visible(timeout=8000); pa.wait_for_timeout(200)
@@ -416,7 +423,7 @@ def main():
             pa.locator(".ag-bloq [data-ag=quitar]").tap(); pa.click(".ventana .v-pie >> text=Sí, quitar")
             expect(pa.locator(".ag-bloq")).to_have_count(0, timeout=8000)
             ok(sim("/?accion=horas&fecha=" + dia)["datos"] == libres_antes, "quitar bloqueo: las horas vuelven a quedar libres como antes")
-            pa.click("[data-s=config]"); expect(pa.locator("[data-k=citas_confirmar_solas]")).to_be_attached(timeout=8000)
+            ir_sec(pa, "config"); expect(pa.locator("[data-k=citas_confirmar_solas]")).to_be_attached(timeout=8000)
             ok(not pa.is_checked("[data-k=citas_confirmar_solas]"), "confirmar solas: apagado por defecto")
             sin_desborde(pa, "configuración en el celular (390 px)")
             pa.check("[data-k=citas_confirmar_solas]"); pa.click("#btnGuardarConf"); expect(pa.locator("#aviso")).to_contain_text("Guardado", timeout=8000)

@@ -7,32 +7,41 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#023e8a">
 <link rel="icon" type="image/png" href="img/favicon.png">
-<link rel="stylesheet" href="css/panel.css?v=1.4.6">
+<link rel="stylesheet" href="css/panel.css?v=1.4.7">
 </head>
-<body>
+<body class="instalador">
 <div class="pagina">
   <h1>🦷 Instalar un consultorio</h1>
-  <p class="nota">En 5 minutos: licencia, hoja, datos del dueño y listo. Solo se hace una vez por consultorio.</p>
+  <p class="nota">En 5 minutos: hoja, licencia, datos del dueño y listo. Solo se hace una vez por consultorio.</p>
+  <nav class="ins-progreso" id="progreso" aria-label="Avance de la instalación">
+    <p class="ins-paso-n" id="pasoN">Paso 1 de 4</p>
+    <ol>
+      <li data-p="1"><i>1</i><span>Hoja</span></li>
+      <li data-p="2"><i>2</i><span>Licencia</span></li>
+      <li data-p="3"><i>3</i><span>Datos</span></li>
+      <li data-p="4"><i>4</i><span>Instalar</span></li>
+    </ol>
+  </nav>
 
   <div class="tarjeta" id="pasoHoja">
-    <h3>Antes · la hoja del consultorio</h3>
+    <h3>Paso 1 · La hoja del consultorio</h3>
     <ol class="ins-guia">
       <li>Abre la hoja molde <b>ODONTOLOGIA-MAESTRO</b> y toca <b>Archivo › Hacer una copia</b> (el script va dentro, no hay que pegar código). Ponle el nombre del consultorio.</li>
       <li>En la copia: <b>Extensiones › Apps Script › Implementar › Nueva implementación › Aplicación web</b>. Ejecutar como: <b>Yo</b>. Acceso: <b>Cualquier usuario</b>. Acepta los permisos.</li>
-      <li>Copia la dirección que termina en <b>/exec</b> y pégala en el paso 2.</li>
+      <li>Copia la dirección que termina en <b>/exec</b> y pégala en la casilla de abajo.</li>
     </ol>
     <p class="nota">La hoja MAESTRO nunca se instala: es el molde.</p>
   </div>
 
   <div class="tarjeta" id="pasoLic">
-    <h3>1 · Licencia</h3>
+    <h3>Paso 2 · Licencia</h3>
     <div class="campo"><label class="et" for="iLic">Código de licencia de Odontología</label>
       <input id="iLic" placeholder="IAS-261206-7K2PQ" autocapitalize="characters" spellcheck="false" maxlength="20">
       <small class="ins-msg" id="mLic"></small></div>
   </div>
 
   <div class="tarjeta" id="pasoExec">
-    <h3>2 · Dirección de la hoja</h3>
+    <h3>Pega aquí la dirección de la hoja</h3>
     <div class="campo"><label class="et" for="iUrl">Dirección /exec de la copia</label>
       <input id="iUrl" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="none" spellcheck="false">
       <small class="ins-msg" id="mUrl"></small></div>
@@ -40,7 +49,7 @@
   </div>
 
   <form class="tarjeta" id="formInstalar" autocomplete="off" novalidate>
-    <h3>3 · Datos del consultorio y del dueño</h3>
+    <h3>Paso 3 · Datos del consultorio y del dueño</h3>
     <div class="campo"><label class="et" for="iConsultorio">Nombre del consultorio</label><input class="ins-in" id="iConsultorio" maxlength="80" placeholder="Ej.: Odontología Sonrisa Clara"><small class="ins-msg" id="mConsultorio"></small></div>
     <div class="fila2">
       <div class="campo"><label class="et" for="iCodigo">Código corto (va en los enlaces)</label><input class="ins-in" id="iCodigo" maxlength="40" autocapitalize="none" spellcheck="false" placeholder="sonrisaclara"><small class="ins-msg" id="mCodigo"></small></div>
@@ -59,7 +68,7 @@
   </form>
 
   <div class="tarjeta oculto" id="avance">
-    <h3>Instalando…</h3>
+    <h3>Paso 4 · Instalando…</h3>
     <div class="ins-barra"><span id="barra"></span></div>
     <p class="nota" id="mAvance"></p>
     <ul class="ins-pasos" id="pasos"></ul>
@@ -74,9 +83,9 @@
   </div>
 </div>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
-<script src="js/config.js?v=1.4.6"></script>
-<script src="js/comun.js?v=1.4.6"></script>
-<script src="js/instalar.js?v=1.4.6"></script>
-<script src="js/ojo.js?v=1.4.6"></script>
+<script src="js/config.js?v=1.4.7"></script>
+<script src="js/comun.js?v=1.4.7"></script>
+<script src="js/instalar.js?v=1.4.7"></script>
+<script src="js/ojo.js?v=1.4.7"></script>
 </body>
 </html>

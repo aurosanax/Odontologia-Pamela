@@ -233,5 +233,26 @@
   revisarLicencia();
   if (/^[A-Za-z0-9_-]{20,120}$/.test(String(q.get("x") || ""))) $("iUrl").value = "https://script.google.com/macros/s/" + q.get("x") + "/exec";
   if ($("iUrl").value) revisarExec();
+  // 1.4.7 · franja «Paso N de 4» (solo mira el estado de la pantalla; no cambia nada de la instalación)
+  try {
+    (function () {
+      var lis = document.querySelectorAll("#progreso li"), txt = $("pasoN");
+      function pintar() {
+        var hecho = [
+          $("iUrl").classList.contains("bien"),
+          $("iLic").classList.contains("bien"),
+          !$("btnInstalar").disabled || !$("avance").classList.contains("oculto") || !$("listo").classList.contains("oculto"),
+          !$("listo").classList.contains("oculto")
+        ], n = 0;
+        while (n < 4 && hecho[n]) n++;
+        if (!$("avance").classList.contains("oculto") && n < 3) n = 3;
+        Array.prototype.forEach.call(lis, function (li, i) { li.className = hecho[i] ? "hecho" : (i === n ? "actual" : ""); });
+        txt.textContent = hecho[3] ? "¡Listo! Todo instalado" : "Paso " + Math.min(n + 1, 4) + " de 4";
+      }
+      var mo = new MutationObserver(pintar), op = { attributes: true, attributeFilter: ["class", "disabled"] };
+      ["iUrl", "iLic", "btnInstalar", "avance", "listo"].forEach(function (id) { mo.observe($(id), op); });
+      pintar();
+    })();
+  } catch (e) { /* la franja es solo ayuda visual */ }
   g.ODONTO_INSTALAR = { codigoDe: codigoDe, limpiarExec: limpiarExec, enlaces: enlaces, versionMenor: versionMenor }; // para las pruebas
 })(window);
