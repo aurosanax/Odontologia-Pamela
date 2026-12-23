@@ -16,7 +16,7 @@
  * - Si falta una columna, el script la agrega sola al final (no reordena nada).
  * - Claves con SHA-256 + sal, sesión con vencimiento, roles y bitácora.
  */
-var VERSION = "1.4.7";
+var VERSION = "1.4.8";
 var HOJAS = {
   Configuracion: ["clave", "valor", "descripcion"],
   Servicios: ["id", "nombre", "descripcion", "precio", "duracion_min", "foto", "foto_movil", "orden", "activo", "creado"],
@@ -34,9 +34,9 @@ var ESTADOS_CITA = ["Pendiente", "Confirmada", "Atendida", "No asistió", "Cance
 var ROLES = ["Dueño", "Secretaria"];
 var CARPETA_FOTOS = "ODONTOLOGIA · Fotos";
 var CONFIG_INICIAL = [
-  ["consultorio", "Odontología Pamela", "Nombre del consultorio"],
-  ["profesional", "Dra. Pamela Ríos", "Nombre del profesional (nombre de prueba: cámbialo)"],
-  ["especialidad_profesional", "Odontóloga general y estética", "Especialidad que se muestra junto a la foto"],
+  ["consultorio", "Consultorio odontológico", "Nombre del consultorio"],
+  ["profesional", "Tu odontólogo o odontóloga", "Nombre del profesional (nombre de prueba: cámbialo)"],
+  ["especialidad_profesional", "Odontología general y estética", "Especialidad que se muestra junto a la foto"],
   ["logo", "img/logo.webp", "Logo (se sube desde el panel)"],
   ["favicon", "img/favicon.png", "Ícono de la pestaña (se sube desde el panel)"],
   ["foto_profesional", "img/profesional.webp", "Foto del profesional"],
@@ -50,7 +50,7 @@ var CONFIG_INICIAL = [
   ["telefono", "", "Teléfono fijo o celular"],
   ["correo", "", "Correo de contacto"],
   ["direccion", "", "Dirección del consultorio"],
-  ["ciudad", "Quevedo, Los Ríos, Ecuador", "Ciudad"],
+  ["ciudad", "", "Ciudad"],
   ["mapa_enlace", "", "Enlace de Google Maps para «Cómo llegar»"],
   ["mapa_embed", "", "Mapa insertado de Google Maps (Compartir > Insertar un mapa)"],
   ["facebook", "", "Enlace de Facebook"],
@@ -589,7 +589,7 @@ function resumen(u) {
   var activas = function (x) { return x.estado === "Pendiente" || x.estado === "Confirmada"; };
   if (!conf.whatsapp) avisos.push("Falta el número de WhatsApp (Configuración > Contacto).");
   if (!conf.direccion) avisos.push("Falta la dirección del consultorio.");
-  if (/Pamela Ríos/.test(conf.profesional || "")) avisos.push("El nombre del profesional es de prueba: cámbialo en Configuración.");
+  if (/Pamela Ríos|Tu odontólogo o odontóloga/.test(conf.profesional || "")) avisos.push("El nombre del profesional es de prueba: cámbialo en Configuración.");
   if (u.rol === "Dueño") estado().hojas.forEach(function (x) { if (x.repetidas.length) avisos.push("La pestaña " + x.nombre + " tiene títulos repetidos: " + x.repetidas.join(", ") + "."); });
   var ultima = c.reduce(function (m, x) { return x.creada > m ? x.creada : m; }, "");
   return { ok: true, datos: {

@@ -9,11 +9,11 @@
   var BASE = {
     instalado: false,
     config: {
-      consultorio: "Odontología Pamela", profesional: "Dra. Pamela Ríos", especialidad_profesional: "Odontóloga general y estética",
+      consultorio: "Consultorio odontológico", profesional: "Tu odontólogo o odontóloga", especialidad_profesional: "Odontología general y estética",
       logo: "img/logo.webp", favicon: "img/favicon.png", foto_profesional: "img/profesional.webp", foto_profesional_movil: "img/profesional-640.webp",
       portada: "img/portada.webp", portada_movil: "img/portada-movil.webp",
       color_principal: "#0077b6", color_claro: "#00b4d8", color_oscuro: "#023e8a",
-      whatsapp: "", telefono: "", correo: "", direccion: "", ciudad: "Quevedo, Los Ríos, Ecuador", mapa_enlace: "", mapa_embed: "",
+      whatsapp: "", telefono: "", correo: "", direccion: "", ciudad: "", mapa_enlace: "", mapa_embed: "",
       facebook: "", instagram: "", tiktok: "", youtube: "",
       portada_titulo: "Sonrisas saludables y", portada_resaltado: "estética dental profesional",
       portada_texto: "Atención odontológica integral para el cuidado de tu sonrisa, con enfoque preventivo, estético y personalizado. Atendemos con cita previa.",
@@ -48,10 +48,11 @@
   function hayScript() { return /^https:\/\/script\.google(usercontent)?\.com\/.+\/exec$/.test(CFG.URL_SCRIPT || ""); }
   function api(accion, datos, get) {
     if (!hayScript()) return Promise.reject(new Error("sin-script"));
+    var corta = get && window.AbortController ? new AbortController() : null, reloj = corta ? setTimeout(function () { corta.abort(); }, 25000) : 0;
     var pedir = get
-      ? fetch(CFG.URL_SCRIPT + "?" + new URLSearchParams(Object.assign({ accion: accion }, datos || {})) + "&_=" + Date.now())
+      ? fetch(CFG.URL_SCRIPT + "?" + new URLSearchParams(Object.assign({ accion: accion }, datos || {})) + "&_=" + Date.now(), corta ? { signal: corta.signal } : undefined)
       : fetch(CFG.URL_SCRIPT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ accion: accion }, datos || {})) });
-    return pedir.then(function (r) { return r.json(); });
+    return pedir.then(function (r) { clearTimeout(reloj); return r.json(); }, function (e) { clearTimeout(reloj); throw e; });
   }
   function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
   /* Solo enlaces https o archivos propios (img/, iconos/): nada de javascript: */
@@ -126,5 +127,5 @@
   g.ODONTO = { CFG: CFG, BASE: BASE, DIAS: DIAS, hayScript: hayScript, api: api, esc: esc, url: url, wa: wa, soloNum: soloNum,
     cargarPublico: cargarPublico, tema: tema, horario: horario, rangos: rangos, fechaLarga: fechaLarga, hoyEn: hoyEn, sumarDias: sumarDias,
     diaSemana: diaSemana, aviso: aviso, precio: precio, leerLocal: leerLocal, guardarLocal: guardarLocal, registrarApp: registrarApp,
-    PRIVACIDAD_VERSION: "PR-1" }; /* 1.4.2 · si cambia el texto de privacidad.html (sitio.js), subir este número */
+    PRIVACIDAD_VERSION: "PR-2" }; /* 1.4.2 · si cambia el texto de privacidad.html (sitio.js), subir este número */
 })(window);

@@ -311,7 +311,7 @@ def main():
             for est in ["vigente", "no_existe"]:
                 c, q = lic_ctx(est); pl = c.new_page(); pl.goto(base + "panel.html"); pl.wait_for_timeout(900)
                 ok(pl.locator("#iasynLicPausa, #iasynLicAviso").count() == 0, "licencia %s: no se ve nada" % est)
-                ok(len(q) == 1 and ("exec=" + urllib.parse.quote(URL_FALSA, safe="")) in q[0] and "version=1.4.7" in q[0], "licencia %s: pregunta a la tienda con SU /exec" % est); c.close()
+                ok(len(q) == 1 and ("exec=" + urllib.parse.quote(URL_FALSA, safe="")) in q[0] and "version=1.4.8" in q[0], "licencia %s: pregunta a la tienda con SU /exec" % est); c.close()
             c, q = lic_ctx("aviso"); pl = c.new_page(); pl.goto(base + "panel.html"); pl.wait_for_timeout(900)
             ok("vence en 3 días" in pl.inner_text("#iasynLicAviso"), "licencia por vencer: aviso en el panel"); pl.goto(base + "index.html"); pl.wait_for_timeout(900)
             ok(pl.locator("#iasynLicAviso").count() == 0, "licencia por vencer: los pacientes no ven el aviso"); c.close()
@@ -352,7 +352,7 @@ def main():
             expect(pa.locator("#listo")).to_be_visible(timeout=8000)
             cod = re.search(r"C-\d{6}-[A-Z0-9]{5}", pa.inner_text("#listo")).group(0)
             cc = [x for x in sim("/_tabla?n=Citas") if x["id"] == cod][0]
-            ok(cc["consentimiento"].startswith("Aceptó política de privacidad PR-1"), "privacidad: la cita guarda la prueba del permiso («%s»)" % cc["consentimiento"][:60])
+            ok(cc["consentimiento"].startswith("Aceptó política de privacidad PR-2"), "privacidad: la cita guarda la prueba del permiso («%s»)" % cc["consentimiento"][:60])
             ok("Solicitud enviada" in pa.inner_text("#listo") and pa.locator("#irMiCita").count() == 1, "agenda: cita agendada con enlace a «Mi cita» (" + cod + ")")
             pa.goto(base + "cita.html"); expect(pa.locator("#cDias .dia").first).to_be_visible(timeout=8000)
             ok(pa.input_value("#cNombre") == "Paciente Prueba Agenda" and pa.input_value("#cCelular") == "0990000021", "agenda: el celular recuerda nombre y número")
@@ -494,7 +494,7 @@ def main():
                 ok(True, "privacidad %d px: enlace «Política de privacidad completa» en el pie" % ancho)
                 pa.click("#legal a[href='privacidad.html']"); expect(pa.locator("#privTexto h2").first).to_be_visible(timeout=8000)
                 t = pa.inner_text("#privTexto")
-                ok(pa.locator("#privTexto h2").count() == 10 and "Superintendencia de Protección de Datos Personales" in t and "dato de salud" in t and "representante legal" in t and "Versión PR-1" in t, "privacidad %d px: 10 puntos (responsable, datos de salud, menores, derechos, reclamo)" % ancho)
+                ok(pa.locator("#privTexto h2").count() == 12 and "Superintendencia de Protección de Datos Personales" in t and "dato de salud" in t and "representante legal" in t and "Versión PR-2" in t, "privacidad %d px: 12 puntos (responsable, datos de salud, menores, derechos, reclamo)" % ancho)
                 ok("0991234567" in t.replace(" ", "") or "593991234567" in t, "privacidad %d px: contacto del consultorio sale solo del panel" % ancho)
                 sin_desborde(pa, "privacidad %d px" % ancho); pa.screenshot(path=CAP + "/privacidad-%d.png" % ancho, full_page=True)
                 ok(not [e for e in errores if "404" not in e], "privacidad %d px: sin errores de JavaScript %s" % (ancho, errores[:3]))

@@ -1,7 +1,7 @@
-/* ODONTOLOGIA · trabajador para instalar como app · v1.4.7
+/* ODONTOLOGIA · trabajador para instalar como app · v1.4.8
    Páginas y archivos: primero la red (siempre lo último); si no hay internet, la copia guardada.
    Las llamadas al script de Google NUNCA se guardan. */
-var CACHE = "odonto-1.4.7";
+var CACHE = "odonto-1.4.8";
 var BASICOS = ["index.html", "servicios.html", "privacidad.html", "cita.html", "panel.html", "css/sitio.css", "fuentes/titulos.woff2", "fuentes/texto.woff2", "css/panel.css", "js/config.js", "js/licencia.js", "js/comun.js", "js/sitio.js", "js/cita.js", "js/panel.js", "js/fotos.js", "js/ojo.js", "img/logo.webp", "img/favicon.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(BASICOS); }).catch(function () {}).then(function () { return self.skipWaiting(); }));

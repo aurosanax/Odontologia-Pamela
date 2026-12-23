@@ -94,7 +94,7 @@
   /* ================= acceso ================= */
   function mostrar(id) { ["fIngreso", "fInstalar", "fSinScript", "cargando"].forEach(function (x) { $(x).classList.toggle("oculto", x !== id); }); }
   function inicioAcceso() {
-    O.cargarPublico(function (D) { S.conf = D.config; O.tema(D.config); var l = O.url(D.config.logo); if (l) $("aLogo").src = l; });
+    O.cargarPublico(function (D) { S.conf = D.config; O.tema(D.config); var l = O.url(D.config.logo); if (l) { $("aLogo").src = l; $("aLogo").hidden = false; } });
     if (!O.hayScript()) return mostrar("fSinScript");
     var s = leerSesion();
     if (s && s.token) {

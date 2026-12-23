@@ -273,3 +273,12 @@ p, li, .tarjeta-prof small { text-wrap:pretty; }
   body:not(:has(.flotante:not(.oculto)))::after { display:none; }
   body.barra-guardada::after, body.barra-guardada .flotante { transform:translateY(120px); visibility:hidden; }
 }
+
+/* 1.4.8 · contraste y movimiento reducido */
+nav.menu, .pie-contacto { background:linear-gradient(90deg,var(--oscuro),var(--principal)); }
+.portada h1 span { color:var(--principal); }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior:auto; }
+  .abierto-ahora.si i, .cargando-mini { animation:none; }
+  .aviso, .boton, .tarjeta { transition:none; }
+}

@@ -295,6 +295,8 @@
       h("8. Cuánto tiempo") + p("Mientras sean necesarios para tu atención y por el tiempo que exija la normativa sanitaria. Después se eliminan. Tu historia clínica se rige por las normas de salud.") +
       h("9. En tu celular") + p("Si marcas «Recordar mis datos», tu nombre, celular y correo se guardan solo en tu celular para llenar el formulario la próxima vez. Si no la marcas, se borran.") +
       h("10. Tus derechos") + p("Puedes pedir ver, corregir, actualizar o eliminar tus datos, oponerte o limitar su uso, pedir una copia (portabilidad) y retirar tu consentimiento." + (cont ? " Escríbenos por " + cont + "." : " Escríbenos por los medios de contacto de esta página.") + " Si no estás conforme con la respuesta, puedes reclamar ante la Superintendencia de Protección de Datos Personales.") +
+      h("11. Esta página") + p("Es informativa y no sustituye la valoración odontológica. Los precios y tratamientos se confirman en la consulta. Pedir una cita por aquí no la asegura hasta que el consultorio la confirme. Los textos y fotos de la página son del consultorio.") +
+      h("12. Cookies y otros sitios") + p("No usamos cookies de publicidad ni de seguimiento. Para recordar tus datos usamos solo la memoria de tu celular (punto 9). El mapa de Google y WhatsApp son de terceros y tienen sus propias reglas.") +
       '<p class="nota-version">Ley Orgánica de Protección de Datos Personales del Ecuador y su Reglamento.</p>';
   }
 
