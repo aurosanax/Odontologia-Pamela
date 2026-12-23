@@ -282,3 +282,12 @@ nav.menu, .pie-contacto { background:linear-gradient(90deg,var(--oscuro),var(--p
   .abierto-ahora.si i, .cargando-mini { animation:none; }
   .aviso, .boton, .tarjeta { transition:none; }
 }
+
+/* 1.4.9 · medidas de la skill premium en la página pública: letra ≥13 px, toques ≥44 px, enfoque de teclado visible */
+.chip small, .pronto small, .estado-cita, .cal-leyenda, .cal-leyenda span, .cambio-nota, .opcion small, .calendario .ds, .nota-version { font-size:.82rem; }
+.promo .cinta, .comparar .et, .lado figcaption { font-size:.82rem; }
+nav.menu a { display:inline-flex; align-items:center; min-height:44px; }
+.boton, nav.menu a.cta { min-height:44px; }
+.mi-cita-enlace a, .legal a, footer a { display:inline-block; padding:10px 0; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline:3px solid var(--principal); outline-offset:2px; }
+@media (max-width:380px) { nav.menu a { font-size:.82rem; } }

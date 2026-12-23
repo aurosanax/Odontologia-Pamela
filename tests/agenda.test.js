@@ -19,7 +19,7 @@ test('1.4.0 · disponibilidad: todos los días en una llamada, iguales a «horas
   const s = instalado();
   cita(s, '2026-12-08', '09:00', '0990000001');
   const d = s.get({ accion: 'disponibilidad' });
-  assert.equal(d.ok, true); assert.equal(d.version, '1.4.8'); assert.equal(d.hoy, '2026-12-07');
+  assert.equal(d.ok, true); assert.equal(d.version, '1.4.9'); assert.equal(d.hoy, '2026-12-07');
   assert.ok(!('2026-12-13' in d.dias), 'domingo cerrado no viene');
   assert.ok('2026-12-12' in d.dias, 'sábado con horario sí viene');
   assert.equal(Object.keys(d.dias).length > 20, true);

@@ -11,6 +11,7 @@
   "manifest.json",
   "manifest-panel.json",
   "sw.js",
+  "robots.txt",
   "servidor/Codigo.gs",
   "LEEME.md",
   "css/panel.css",
