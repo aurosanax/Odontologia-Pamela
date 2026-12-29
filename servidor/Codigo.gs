@@ -16,7 +16,7 @@
  * - Si falta una columna, el script la agrega sola al final (no reordena nada).
  * - Claves con SHA-256 + sal, sesión con vencimiento, roles y bitácora.
  */
-var VERSION = "1.4.9";
+var VERSION = "1.5.0";
 var HOJAS = {
   Configuracion: ["clave", "valor", "descripcion"],
   Servicios: ["id", "nombre", "descripcion", "precio", "duracion_min", "foto", "foto_movil", "orden", "activo", "creado"],
@@ -27,6 +27,8 @@ var HOJAS = {
   Usuarios: ["usuario", "nombre", "rol", "sal", "hash", "activo", "creado", "ultimo_ingreso"],
   Papelera: ["id", "fecha", "usuario", "pestana", "registro_id", "resumen", "datos"],
   Bloqueos: ["id", "fecha", "desde", "hasta", "motivo", "activo", "creado", "usuario"], // 1.4.0: horas sueltas sin atención (se crea sola)
+  Fichas: ["id", "clave", "nombre", "celular", "cedula", "nacimiento", "alergias", "nota", "creado", "actualizado", "actualizado_por"], // 1.5.0: ficha del paciente (se crea sola)
+  Odontograma: ["id", "clave", "fecha", "diente", "cara", "hallazgo", "nota", "usuario", "creado"], // 1.5.0: un renglón por cambio
   Bitacora: ["fecha", "usuario", "accion", "detalle"]
 };
 var EDITABLES = { Servicios: "SER", Especialidades: "ESP", Promociones: "PRO", Resenas: "RES" };
@@ -162,6 +164,12 @@ var ACCIONES = {
   usuarios: { roles: DUENO, fn: function () { return { ok: true, datos: filas("Usuarios").map(function (x) { return { usuario: x.usuario, nombre: x.nombre, rol: x.rol, activo: x.activo, ultimo_ingreso: x.ultimo_ingreso }; }) }; } },
   guardarUsuario: { roles: DUENO, fn: guardarUsuario },
   cambiarClave: { roles: TODOS, fn: cambiarClave },
+  fichas: { roles: TODOS, fn: listarFichas }, // 1.5.0
+  ficha: { roles: TODOS, fn: verFicha },
+  guardarFicha: { roles: TODOS, fn: guardarFicha },
+  eliminarFicha: { roles: DUENO, fn: eliminarFicha },
+  odontograma: { roles: DUENO, fn: verOdontograma },
+  guardarDiente: { roles: DUENO, fn: guardarDiente },
   bloqueos: { roles: TODOS, fn: listarBloqueos }, // 1.4.0
   guardarBloqueo: { roles: TODOS, fn: guardarBloqueo },
   quitarBloqueo: { roles: TODOS, fn: quitarBloqueo },
@@ -652,6 +660,62 @@ function recordatorio(d, u) {
 }
 /* Pacientes: se arman solos con las citas (mismo celular = mismo paciente). Con d.celular devuelve su historial. */
 function clavePaciente(cel) { var n = String(cel || "").replace(/\D/g, ""); return n.length >= 9 ? n.slice(-9) : ""; }
+
+/* ======================= Fichas y odontograma (1.5.0) =======================
+   Solo con sesión. Nada de esto sale en publico(). El odontograma guarda un renglón por cambio
+   (fecha, diente, cara, hallazgo): el estado en cualquier fecha es el último renglón hasta ese día. */
+var DIENTES_VALIDOS = ",18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28,48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38,55,54,53,52,51,61,62,63,64,65,85,84,83,82,81,71,72,73,74,75,";
+var CARAS_VALIDAS = ["V", "P", "M", "D", "O", "T"]; // vestibular, palatina/lingual, mesial, distal, oclusal, todo el diente
+var HALLAZGOS_VALIDOS = ["sano", "caries", "obturacion", "endodoncia", "fractura", "sellante", "corona", "ausente", "implante"];
+function clavePedida(d) { return clavePaciente(d.celular) || String(d.clave || "").replace(/\D/g, "").slice(-9); }
+function datosFicha(f) { return { id: f.id, clave: f.clave, nombre: sinApostrofe(f.nombre), celular: sinApostrofe(f.celular), cedula: sinApostrofe(f.cedula), nacimiento: f.nacimiento, alergias: sinApostrofe(f.alergias), nota: sinApostrofe(f.nota), actualizado: f.actualizado, actualizado_por: f.actualizado_por }; }
+function listarFichas() { return { ok: true, datos: filas("Fichas").map(datosFicha) }; }
+function verFicha(d) {
+  var clave = clavePedida(d); if (!clave) return { ok: false, mensaje: "Falta el celular del paciente." };
+  var f = buscar("Fichas", "clave", clave);
+  return { ok: true, datos: f ? datosFicha(f) : null };
+}
+function guardarFicha(d, u) {
+  var cel = limpio(d.celular, 20), clave = clavePaciente(cel), nombre = limpio(d.nombre, 120), nac = String(d.nacimiento || "").trim();
+  if (!nombre) return { ok: false, mensaje: "Escribe el nombre del paciente." };
+  if (!clave) return { ok: false, mensaje: "Escribe el celular completo (al menos 9 números)." };
+  if (nac && !/^\d{4}-\d{2}-\d{2}$/.test(nac)) return { ok: false, mensaje: "La fecha de nacimiento no es válida." };
+  var datos = { nombre: nombre, celular: cel, cedula: limpio(d.cedula, 20), nacimiento: nac, alergias: limpio(d.alergias, 300), nota: limpio(d.nota, 500), actualizado: ahora(), actualizado_por: u.usuario };
+  var f = buscar("Fichas", "clave", clave);
+  if (f) { cambiar("Fichas", f._fila, datos); bitacora(u.usuario, "ficha", "Actualizada · " + clave); }
+  else { datos.id = codigo("FIC"); datos.clave = clave; datos.creado = ahora(); agregar("Fichas", datos); bitacora(u.usuario, "ficha", "Creada · " + clave); }
+  return { ok: true, datos: { clave: clave } };
+}
+function eliminarFicha(d, u) {
+  var clave = clavePedida(d), f = clave ? buscar("Fichas", "clave", clave) : null;
+  if (!f) return { ok: false, mensaje: "Esa ficha ya no existe. Toca Actualizar." };
+  return aPapelera("Fichas", f.id, u);
+}
+function filasOdo(clave) { return filas("Odontograma").filter(function (r) { return r.clave === clave; }); }
+function verOdontograma(d) {
+  var clave = clavePedida(d); if (!clave) return { ok: false, mensaje: "Falta el celular del paciente." };
+  var l = filasOdo(clave).map(function (r) { return { f: r.fecha, d: r.diente, c: r.cara, h: r.hallazgo, n: sinApostrofe(r.nota), u: r.usuario }; });
+  return { ok: true, datos: { filas: l, hoy: hoy() } };
+}
+function guardarDiente(d, u) {
+  var clave = clavePedida(d), diente = String(Number(d.diente) || "");
+  if (!clave || !buscar("Fichas", "clave", clave)) return { ok: false, mensaje: "Primero crea la ficha del paciente." };
+  if (DIENTES_VALIDOS.indexOf("," + diente + ",") < 0) return { ok: false, mensaje: "Diente no válido." };
+  var caras = d.caras || {}, nota = limpio(d.nota, 200), fecha = hoy(), cambios = 0; // siempre hoy: no se reescribe el pasado
+  var previas = filasOdo(clave).filter(function (r) { return r.diente === diente; });
+  CARAS_VALIDAS.forEach(function (c) {
+    if (!(c in caras)) return;
+    var h = String(caras[c] || "sano"); if (HALLAZGOS_VALIDOS.indexOf(h) < 0) return;
+    var ult = null; previas.forEach(function (r) { if (r.cara === c) ult = r; }); // el último guardado de esa cara
+    if (ult && ult.fecha === fecha) { if (ult.hallazgo !== h) { cambiar("Odontograma", ult._fila, { hallazgo: h, nota: nota, usuario: u.usuario }); ult.hallazgo = h; cambios++; } }
+    else if ((ult ? ult.hallazgo : "sano") !== h) {
+      var fila = { id: codigo("ODO"), clave: clave, fecha: fecha, diente: diente, cara: c, hallazgo: h, nota: nota, usuario: u.usuario, creado: ahora() };
+      agregar("Odontograma", fila); previas.push(fila); cambios++;
+    }
+  });
+  if (cambios) bitacora(u.usuario, "odontograma", clave + " · diente " + diente);
+  return { ok: true, datos: { cambios: cambios } };
+}
 function pacientes(d) {
   var h = hoy(), mapa = {}, lista = [], buscado = clavePaciente(d.celular);
   filas("Citas").forEach(function (x) {
@@ -722,7 +786,7 @@ function aPapelera(p, id, u) {
 function eliminarItem(d, u) { if (!EDITABLES[d.pestana]) return { ok: false, mensaje: "Lista no válida." }; return aPapelera(d.pestana, d.id, u); }
 function restaurar(d, u) {
   var r = buscar("Papelera", "id", d.id); if (!r) return { ok: false, mensaje: "Ya no está en la papelera." };
-  if (!HOJAS[r.pestana] || !(EDITABLES[r.pestana] || r.pestana === "Citas")) return { ok: false, mensaje: "No se puede restaurar." };
+  if (!HOJAS[r.pestana] || !(EDITABLES[r.pestana] || r.pestana === "Citas" || r.pestana === "Fichas")) return { ok: false, mensaje: "No se puede restaurar." };
   var datos; try { datos = JSON.parse(r.datos); } catch (x) { return { ok: false, mensaje: "El registro guardado está dañado." }; }
   if (!buscar(r.pestana, "id", datos.id)) {
     var o = {}; HOJAS[r.pestana].forEach(function (c) { if (datos[c] != null) o[c] = limpio(datos[c], 2000); });

@@ -268,3 +268,42 @@ body.con-menu .btn-peq { padding-top:10px; padding-bottom:10px; }
 body.con-menu .btn-ojo, body.instalador .btn-ojo { width:44px; height:44px; right:2px; }
 body.con-menu .chip { padding-top:10px; padding-bottom:10px; }
 .barra-in .nom small { font-size:13px; }
+
+/* 1.5.0 · ficha del paciente y odontograma (solo panel, nunca en la página pública) */
+.odo-ficha { display:flex; align-items:center; gap:10px; flex-wrap:wrap; color:var(--tenue); font-size:.92rem; margin:-6px 0 12px; }
+.odo-ficha span { flex:1; min-width:0; }
+.odo-alerta { background:#fdeceb; border:1px solid #f1c4c0; color:#7a1a14; border-radius:12px; padding:10px 12px; margin-bottom:12px; font-size:.92rem; }
+.odo-aviso { background:#fff8e1; border:1px solid #f0d78a; color:#6b5200; border-radius:12px; padding:10px 12px; margin-bottom:12px; font-size:.9rem; }
+.odo-barra { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; margin-bottom:10px; }
+@media (min-width:640px) { .odo-barra { grid-template-columns:auto minmax(0,1fr); align-items:end; } }
+.seg { display:flex; background:#e6eef5; border-radius:12px; padding:3px; gap:3px; min-width:0; }
+.seg button { flex:1; min-height:44px; border:0; background:transparent; border-radius:10px; font-weight:700; font-size:.92rem; color:#3d5a73; cursor:pointer; }
+.seg button.on { background:#fff; color:var(--principal); box-shadow:0 1px 4px rgba(2,62,138,.18); }
+.odo-lado { margin-bottom:12px; }
+.odo-ver label { margin-bottom:4px; }
+.odo-arco { padding:12px 8px; }
+.odo-tit { text-align:center; font-size:.8rem; color:var(--tenue); font-weight:700; margin:2px 0 6px; }
+.odo-fila { display:flex; justify-content:center; gap:0; }
+.odo-fila .q { display:flex; gap:2px; flex:1 1 0; min-width:0; justify-content:center; }
+.odo-sep { height:2px; background:var(--borde); margin:10px 0; }
+.dte { flex:1 1 0; min-width:0; max-width:54px; background:none; border:0; padding:2px 0; display:flex; flex-direction:column; align-items:center; gap:2px; cursor:pointer; border-radius:8px; }
+.dte svg { width:100%; height:auto; display:block; }
+.dte i { font-style:normal; font-size:.78rem; font-weight:800; color:#3d5a73; min-height:16px; }
+.dte:active { background:#e8f4fb; }
+.dte:focus-visible { outline:3px solid var(--principal); outline-offset:1px; }
+@media (max-width:1099px) { .odo-arco.lado-d .q-i, .odo-arco.lado-i .q-d { display:none; } }
+@media (min-width:1100px) { .odo-lado { display:none; } .odo-fila .q-i { border-left:2px solid var(--borde); padding-left:10px; margin-left:10px; } .odo-fila .q-d { padding-right:0; } }
+.odo-leyenda { display:flex; flex-wrap:wrap; gap:8px 14px; padding:12px 14px; font-size:.85rem; font-weight:700; }
+.odo-leyenda span { display:inline-flex; align-items:center; gap:6px; }
+.odo-leyenda span.tenue { opacity:.55; font-weight:600; }
+.odo-leyenda b, .chip .pto { width:12px; height:12px; border-radius:50%; display:inline-block; flex:none; }
+.odo-grande { width:min(220px,62vw); margin:6px auto 14px; }
+.odo-grande svg { width:100%; height:auto; display:block; }
+.odo-grupo { margin-bottom:14px; }
+.odo-grupo .et { display:block; margin-bottom:6px; }
+.chips { display:flex; flex-wrap:wrap; gap:8px; }
+.odo-grupo .chip { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 14px; border-radius:999px; border:1.5px solid var(--borde); background:#fff; font-weight:700; font-size:.9rem; color:var(--texto); cursor:pointer; }
+.odo-grupo .chip.on { background:var(--principal); color:#fff; border-color:var(--principal); }
+.odo-grupo .chip.on .pto { box-shadow:0 0 0 2px #fff; }
+.odo-hist { border-top:1px solid var(--borde); padding-top:10px; font-size:.86rem; color:var(--tenue); }
+.odo-hist div { padding:3px 0; }
