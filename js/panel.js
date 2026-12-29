@@ -693,6 +693,55 @@
       pintar(); var nt = cuerpo.querySelector("#dNota"); if (nt && cur) nt.value = cur;
     });
   }
+  /* ================= Licencia (tarjeta en Configuración, solo informa; nunca bloquea) ================= */
+  var TIENDA_LIC = "https://script.google.com/macros/s/AKfycbyUnx0LfnjCrKE5ZJH-EY4_0lsUz__mHtYXLu8nA_-n249VPKFT8SEH6HFQ3inPbtSfHg/exec";
+  var LIC_EST = {
+    vigente: ["Vigente", "ok", "Tu licencia está al día."],
+    aviso: ["Por vencer", "aviso", "Tu licencia vence pronto. Renuévala para no quedarte sin el sistema."],
+    gracia: ["Vencida", "alto", "Tu licencia venció y estás en días de gracia. Renuévala para seguir usando el sistema."],
+    cerrada: ["Pausada", "mal", "Tu licencia está pausada. Tus datos están a salvo en tu Google Drive: no se borró nada."],
+    sin: ["Sin licencia unida", "neutro", "Esta hoja no tiene una licencia unida. Funciona igual: la licencia solo informa."]
+  };
+  function fechaCorta(f) { var p = String(f || "").split("-"); return p.length === 3 && /^\d{4}$/.test(p[0]) ? p[2] + "/" + p[1] + "/" + p[0] : ""; }
+  function consultarLicencia() {
+    var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
+    var url = TIENDA_LIC + "?accion=licencia&exec=" + encodeURIComponent(O.CFG.URL_SCRIPT || "") + "&version=" + encodeURIComponent(String(O.CFG.VERSION || "").slice(0, 30)) + "&_=" + Date.now();
+    return fetch(url, { method: "GET", cache: "no-store", redirect: "follow", signal: ctl ? ctl.signal : undefined })
+      .then(function (x) { if (!x.ok) throw new Error("http"); return x.json(); })
+      .then(function (j) { clearTimeout(tm); if (!j || typeof j !== "object" || !j.estado) throw new Error("raro"); return j; })
+      .catch(function (e) { clearTimeout(tm); return null; });
+  }
+  function dibujarLicencia(caja, d, simulada) {
+    var e = LIC_EST[d.estado] || LIC_EST.sin, venc = d.vence && /^\d{4}-\d{2}-\d{2}$/.test(d.vence) ? "Vence el " + fechaCorta(d.vence) + (typeof d.dias === "number" && d.dias >= 0 && d.estado !== "cerrada" ? " · faltan " + d.dias + (d.dias === 1 ? " día" : " días") : "") : (d.vence ? esc(d.vence) : "");
+    var etiqueta = d.sin_venta === true ? "Licencia propia" : d.sin_venta === false ? "Licencia de cliente" : "";
+    var wa = d.whatsapp && O.wa ? O.wa(d.whatsapp, "Hola IASYN. Quiero renovar mi licencia de Odontología" + (d.codigo ? " (" + d.codigo + ")" : "") + ".") : "";
+    var avisaRenovar = d.estado === "aviso" || d.estado === "gracia" || d.estado === "cerrada";
+    caja.innerHTML = '<div class="lic-cab"><span class="lic-pill lic-' + e[1] + '">' + esc(e[0]) + "</span>" + (etiqueta ? '<span class="lic-etq">' + etiqueta + "</span>" : "") + "</div>" +
+      "<p>" + esc(d.mensaje && !simulada ? d.mensaje : e[2]) + "</p>" +
+      (venc || d.codigo ? '<dl class="lic-datos">' + (venc ? "<div><dt>Vencimiento</dt><dd>" + venc.replace(/^Vence el /, "") + "</dd></div>" : "") + (d.codigo ? "<div><dt>Código</dt><dd>" + esc(d.codigo) + "</dd></div>" : "") + "</dl>" : "") +
+      '<div class="lic-acc">' + (avisaRenovar && wa ? '<a class="btn btn-wa odo-b" href="' + esc(wa) + '" target="_blank" rel="noopener">Renovar por WhatsApp</a>' : "") +
+      (simulada ? "" : '<button type="button" class="btn btn-g odo-b" id="licOtra">Actualizar</button>') + "</div>";
+    var b = caja.querySelector("#licOtra"); if (b) b.onclick = function () { pintarLicencia(); };
+  }
+  function pintarLicencia() {
+    var caja = $("licCuerpo"); if (!caja) return;
+    caja.innerHTML = '<p class="nota">Consultando la licencia…</p>';
+    Promise.all([consultarLicencia(), O.api("estado", {}, true).catch(function () { return null; })]).then(function (x) {
+      if (!$("licCuerpo")) return;
+      var j = x[0], prueba = !!(x[1] && /prueba/i.test(String(x[1].hoja || "")));
+      var real = !j ? null : j.estado === "no_existe" ? { estado: "sin" } : j;
+      if (!real) { caja.innerHTML = '<p class="nota">No pudimos consultar la licencia. Revisa tu internet.</p><div class="lic-acc"><button type="button" class="btn btn-g odo-b" id="licOtra">Reintentar</button></div>'; $("licOtra").onclick = pintarLicencia; if (!prueba) return; }
+      if (!prueba) return dibujarLicencia(caja, real, false);
+      var ES = [["vigente", "Vigente"], ["aviso", "Por vencer"], ["cerrada", "Pausada"], ["sin", "Sin licencia"]], cur = real ? (real.estado === "sin" ? "sin" : real.estado) : "sin";
+      var hoy = new Date(); hoy.setDate(hoy.getDate() + 5);
+      var SIM = { vigente: { estado: "vigente", vence: "2027-12-06", dias: 342, codigo: "IAS-000000-EJEMPL" }, aviso: { estado: "aviso", vence: hoy.toISOString().slice(0, 10), dias: 5, codigo: "IAS-000000-EJEMPL", whatsapp: "0999999999" }, cerrada: { estado: "cerrada", codigo: "IAS-000000-EJEMPL", whatsapp: "0999999999" }, sin: { estado: "sin" } };
+      caja.innerHTML = '<p class="nota">Hoja de prueba. Elige un estado para ver cómo lo vería un consultorio. Es solo una vista: no se guarda, no se envía y no bloquea nada.</p>' +
+        '<div class="seg lic-sim" role="group" aria-label="Ver cómo se ve la licencia">' + ES.map(function (s2) { return '<button type="button" data-ls="' + s2[0] + '" class="' + (cur === s2[0] ? "on" : "") + '">' + s2[1] + "</button>"; }).join("") + '</div><div id="licSim"></div>';
+      var ver = function (k) { caja.querySelectorAll("[data-ls]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-ls") === k); }); dibujarLicencia($("licSim"), k === cur && real ? real : SIM[k], k !== cur || !real); };
+      caja.querySelectorAll("[data-ls]").forEach(function (b) { b.onclick = function () { ver(b.getAttribute("data-ls")); }; });
+      ver(cur);
+    });
+  }
   /* Descargar como Excel (CSV con punto y coma; textos protegidos contra fórmulas) */
   function descargarCsv(nombre, filas) {
     var celda = function (v) { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[";\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
@@ -809,6 +858,7 @@
           '<div class="rango"><input type="time" value="' + esc(b[0]) + '" aria-label="' + dn + ' tarde desde"> – <input type="time" value="' + esc(b[1]) + '" aria-label="' + dn + ' tarde hasta"></div></div>';
       }).join("");
       $("sec").innerHTML = '<div class="cabeza"><h2>Configuración</h2></div><p class="nota">Todo lo que cambies aquí se ve en la página del consultorio. No hace falta tocar el código.</p>' +
+        '<div class="tarjeta"><h3>Licencia</h3><div id="licCuerpo"></div></div>' +
         '<div class="tarjeta"><h3>Imágenes</h3><p class="nota">Se comprimen solas antes de subir y se guardan en la carpeta «ODONTOLOGIA · Fotos» de tu Drive. Se guardan al instante.</p>' + fotos + "</div>" +
         '<div class="tarjeta"><h3>Colores</h3>' + colores + "</div>" +
         GRUPOS.slice(0, 4).map(function (g) { return '<div class="tarjeta"><h3>' + esc(g[0]) + "</h3>" + g[1].map(campo).join("") + "</div>"; }).join("") +
@@ -827,6 +877,7 @@
         });
         return d;
       };
+      pintarLicencia();
       var inicial = leer();
       var cambios = function () { var a = leer(), c = {}; Object.keys(a).forEach(function (k) { if (a[k] !== inicial[k]) c[k] = a[k]; }); return c; };
       sec.addEventListener("input", function () { var n = Object.keys(cambios()).length; $("sinGuardar").textContent = n ? n + " cambio(s) sin guardar" : ""; });

@@ -337,3 +337,14 @@ body.con-menu .chip { padding-top:10px; padding-bottom:10px; }
 .odo-form input, .odo-form select, .odo-form textarea, .odo-ver select { min-height:44px; }
 .odo-form textarea { min-height:88px; }
 @media (max-width:1099px) { .odo-fila .q { gap:0; } .odo-arco { padding-left:0; padding-right:0; } }
+
+/* 1.5.2 · tarjeta de licencia en Configuración */
+.lic-cab { display:flex; align-items:center; flex-wrap:wrap; gap:8px 10px; margin-bottom:8px; }
+.lic-pill { display:inline-flex; align-items:center; min-height:30px; padding:0 14px; border-radius:999px; font-weight:800; font-size:.9rem; }
+.lic-ok { background:#e3f6ec; color:#0d6b3e; } .lic-aviso { background:#fff6d6; color:#5a4300; } .lic-alto { background:#ffe6d1; color:#6a2f00; } .lic-mal { background:#fdeceb; color:#7a1a14; } .lic-neutro { background:#e6eef5; color:#3d5a73; }
+.lic-etq { font-size:.88rem; font-weight:700; color:#3d5a73; }
+.lic-datos { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:10px 0 4px; }
+.lic-datos div { background:var(--fondo); border:1px solid var(--borde); border-radius:12px; padding:10px 12px; min-width:0; }
+.lic-datos dt { font-size:.82rem; color:var(--tenue); font-weight:700; margin:0 0 2px; } .lic-datos dd { margin:0; font-weight:800; overflow-wrap:anywhere; }
+.lic-acc { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+.lic-sim { margin:10px 0 12px; }

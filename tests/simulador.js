@@ -56,7 +56,7 @@ function crear(op = {}) {
     getSheetByName: n => libro.hojas.find(h => h.nombre === n) || null,
     insertSheet(n) { if (libro.getSheetByName(n)) throw new Error('Ya existe ' + n); const h = hoja(n); libro.hojas.push(h); return h; },
     getSheets: () => libro.hojas.slice(), deleteSheet(h) { libro.hojas = libro.hojas.filter(x => x !== h); },
-    getName: () => 'ODONTOLOGIA · Pamela · Base', getId: () => libro.id };
+    getName: () => process.env.SIM_NOMBRE_LIBRO || 'ODONTOLOGIA · Pamela · Base', getId: () => libro.id };
 
   // ---------- Caché, propiedades, candado ----------
   const cache = new Map(), props = new Map();
