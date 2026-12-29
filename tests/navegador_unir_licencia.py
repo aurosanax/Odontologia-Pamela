@@ -48,7 +48,7 @@ def main():
                 # 1) licencia primero, luego la dirección
                 def a1(pg, b): pg.goto(b + "instalar.html?lic=IAS-261206-ORIG1"); expect(pg.locator("#mLic")).to_contain_text("Licencia válida", timeout=8000); pg.fill("#iUrl", URL_FALSA)
                 ctx, pg, tienda, antes, errs = escenario(nav, base, "1", LIC_OK, {"ok": True}, a1, None, mov)
-                expect(pg.locator("#mUnir")).to_contain_text("unida", timeout=8000)
+                expect(pg.locator("#mUnir")).to_contain_text("vinculada", timeout=8000)
                 am = [d for d in tienda if d.get("accion") == "amarrarLicencia"]
                 ok(len(am) == 1 and am[0]["codigo"] == "IAS-261206-ORIG1" and am[0]["url_exec"] == URL_FALSA and am[0]["version"], etiqueta + ": une la licencia a la /exec con su versión (1 sola vez)")
                 ok(foto() == antes, etiqueta + ": la hoja NO cambió (ni usuarios, ni pestañas, ni bitácora, ni datos)")
@@ -61,7 +61,7 @@ def main():
             # 2) dirección primero, licencia después
             def a2(pg, b): pg.goto(b + "instalar.html"); pg.fill("#iUrl", URL_FALSA); expect(pg.locator("#mUnir")).to_contain_text("escribe un código", timeout=8000); pg.fill("#iLic", "IAS-261206-ORIG2")
             ctx, pg, tienda, antes, errs = escenario(nav, base, "2", LIC_OK, {"ok": True}, a2, None)
-            expect(pg.locator("#mUnir")).to_contain_text("unida", timeout=8000)
+            expect(pg.locator("#mUnir")).to_contain_text("vinculada", timeout=8000)
             ok(len([d for d in tienda if d.get("accion") == "amarrarLicencia"]) == 1 and foto() == antes, "dirección primero y licencia después: también une, hoja intacta")
             ctx.close()
             # 3) licencia ya unida a otro consultorio → no la une

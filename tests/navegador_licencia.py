@@ -71,8 +71,8 @@ def main():
                 ctx.close()
             # --- sin licencia unida (hoja real)
             ctx, pg, ll, errs = abrir_config(nav, "", 8793, {"ok": True, "estado": "no_existe"})
-            expect(pg.locator("#licCuerpo .lic-pill")).to_have_text("Sin licencia unida", timeout=8000)
-            ok("Funciona igual" in pg.inner_text("#licCuerpo") and pg.locator("[data-ls]").count() == 0, "sin licencia unida: lo explica, no bloquea, sin selector")
+            expect(pg.locator("#licCuerpo .lic-pill")).to_have_text("Sin licencia vinculada", timeout=8000)
+            ok("vincularla" in pg.inner_text("#licCuerpo") and pg.locator("[data-ls]").count() == 0, "sin licencia unida: lo explica, no bloquea, sin selector")
             ctx.close()
             # --- con venta / sin venta (si la tienda lo informa)
             for sv, txt in [(True, "Licencia propia"), (False, "Licencia de cliente")]:
@@ -90,7 +90,7 @@ def main():
                 expect(pg.locator("[data-ls]").first).to_be_visible(timeout=8000)
                 ok(pg.locator("[data-ls]").count() == 4, etiqueta + ": hoja de PRUEBA muestra el selector de 4 estados")
                 n0 = len(ll)
-                for k, txt in [("vigente", "Vigente"), ("aviso", "Por vencer"), ("cerrada", "Pausada"), ("sin", "Sin licencia unida")]:
+                for k, txt in [("vigente", "Vigente"), ("aviso", "Por vencer"), ("cerrada", "Pausada"), ("sin", "Sin licencia vinculada")]:
                     pg.click('[data-ls="%s"]' % k); expect(pg.locator("#licSim .lic-pill")).to_have_text(txt)
                 ok(len(ll) == n0, etiqueta + ": cambiar de estado es solo una vista (no llama a la tienda)")
                 pg.click('[data-ls="aviso"]'); ok(pg.locator("#licSim a[href*='wa.me']").count() == 1, etiqueta + ": 'Por vencer' muestra Renovar de ejemplo")

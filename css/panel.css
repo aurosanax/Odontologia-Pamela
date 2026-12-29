@@ -348,3 +348,13 @@ body.con-menu .chip { padding-top:10px; padding-bottom:10px; }
 .lic-datos dt { font-size:.82rem; color:var(--tenue); font-weight:700; margin:0 0 2px; } .lic-datos dd { margin:0; font-weight:800; overflow-wrap:anywhere; }
 .lic-acc { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
 .lic-sim { margin:10px 0 12px; }
+/* 1.5.3 · vincular licencia */
+.lic-vinc { margin-top:14px; }
+.lic-vinc label { display:block; font-weight:800; font-size:.9rem; margin-bottom:6px; }
+.lic-vinc-fila { display:flex; flex-wrap:wrap; gap:10px; }
+.lic-vinc-fila input { flex:1 1 220px; min-width:0; min-height:48px; text-transform:uppercase; }
+.lic-vinc-fila .btn { flex:0 0 220px; min-height:48px; justify-content:center; white-space:nowrap; position:relative; overflow:hidden; }
+.lic-vinc-fila .btn.lic-va { opacity:1; cursor:progress; }
+.lic-vinc-fila .btn.lic-va::after { content:""; position:absolute; left:0; bottom:0; height:5px; width:var(--pct,0%); background:#f5dc84; transition:width .25s linear; }
+.lic-vinc-msg.mal { color:#c0392b; font-weight:700; }
+@media (max-width:560px) { .lic-vinc-fila input, .lic-vinc-fila .btn { flex:1 1 100%; } }

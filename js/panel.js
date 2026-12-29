@@ -700,7 +700,7 @@
     aviso: ["Por vencer", "aviso", "Tu licencia vence pronto. Renuévala para no quedarte sin el sistema."],
     gracia: ["Vencida", "alto", "Tu licencia venció y estás en días de gracia. Renuévala para seguir usando el sistema."],
     cerrada: ["Pausada", "mal", "Tu licencia está pausada. Tus datos están a salvo en tu Google Drive: no se borró nada."],
-    sin: ["Sin licencia unida", "neutro", "Esta hoja no tiene una licencia unida. Funciona igual: la licencia solo informa."]
+    sin: ["Sin licencia vinculada", "neutro", "Pegue su código de licencia para vincularla a este consultorio."]
   };
   function fechaCorta(f) { var p = String(f || "").split("-"); return p.length === 3 && /^\d{4}$/.test(p[0]) ? p[2] + "/" + p[1] + "/" + p[0] : ""; }
   function consultarLicencia() {
@@ -721,7 +721,45 @@
       (venc || d.codigo ? '<dl class="lic-datos">' + (venc ? "<div><dt>Vencimiento</dt><dd>" + venc.replace(/^Vence el /, "") + "</dd></div>" : "") + (d.codigo ? "<div><dt>Código</dt><dd>" + esc(d.codigo) + "</dd></div>" : "") + "</dl>" : "") +
       '<div class="lic-acc">' + (avisaRenovar && wa ? '<a class="btn btn-wa odo-b" href="' + esc(wa) + '" target="_blank" rel="noopener">Renovar por WhatsApp</a>' : "") +
       (simulada ? "" : '<button type="button" class="btn btn-g odo-b" id="licOtra">Actualizar</button>') + "</div>";
+    if (d.estado === "sin" && !simulada) formVincular(caja);
     var b = caja.querySelector("#licOtra"); if (b) b.onclick = function () { pintarLicencia(); };
+  }
+  /* 1.5.3 · pegar el código de licencia aquí mismo: la pantalla ya sabe la dirección de este consultorio */
+  function formVincular(caja) {
+    caja.insertAdjacentHTML("beforeend", '<form class="lic-vinc" id="licForm" novalidate><label for="licCod">Código de licencia</label><div class="lic-vinc-fila"><input id="licCod" type="text" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="IAS-000000-XXXXX"><button type="submit" class="btn btn-p odo-b" id="licVinc">Vincular licencia</button></div><p class="nota lic-vinc-msg" id="licMsg" role="status"></p></form>');
+    var form = caja.querySelector("#licForm"), inp = form.querySelector("#licCod"), bot = form.querySelector("#licVinc"), msg = form.querySelector("#licMsg"), reloj = 0, pct = 0;
+    var decir = function (t, mal) { msg.textContent = t; msg.classList.toggle("mal", !!mal); };
+    var avance = function (n) { pct = n; bot.textContent = "Vinculando… " + n + " %"; bot.style.setProperty("--pct", n + "%"); };
+    var parar = function () { clearInterval(reloj); bot.disabled = false; bot.textContent = "Vincular licencia"; bot.style.removeProperty("--pct"); bot.classList.remove("lic-va"); };
+    var enviar = function (datos) {
+      var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 30000);
+      return fetch(TIENDA_LIC, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(datos), signal: ctl ? ctl.signal : undefined })
+        .then(function (x) { if (!x.ok) throw new Error("http"); return x.json(); })
+        .then(function (j) { clearTimeout(tm); return j; }, function (e) { clearTimeout(tm); throw e; });
+    };
+    inp.oninput = function () { decir(""); };
+    form.onsubmit = function (ev) {
+      ev.preventDefault();
+      if (bot.disabled) return;
+      var cod = String(inp.value || "").toUpperCase().replace(/\s+/g, "");
+      inp.value = cod;
+      if (!/^IAS-\d{6}-[A-Z0-9]{5}$/.test(cod)) { decir("Revise el código. Ejemplo: IAS-261206-7K2PQ.", true); inp.focus(); return; }
+      decir(""); bot.disabled = true; bot.classList.add("lic-va"); avance(10);
+      reloj = setInterval(function () { if (pct < 92) avance(pct + 2); }, 250);
+      enviar({ accion: "validarLicencia", codigo: cod }).then(function (v) {
+        if (!v || v.ok !== true) return v || {};
+        if (v.producto_tipo !== "odontologia") return { ok: false, mensaje: "Esa licencia corresponde a otro producto." };
+        return enviar({ accion: "amarrarLicencia", codigo: cod, url_exec: O.CFG.URL_SCRIPT || "", gmail: "", version: String(O.CFG.VERSION || "") });
+      }).then(function (j) {
+        if (!j || j.ok !== true) {
+          parar();
+          var m = (j && j.mensaje) || "No fue posible vincular. Intente nuevamente.";
+          return decir(/ya está instalada/i.test(m) ? "Esta licencia ya está vinculada a otro consultorio." : m, true);
+        }
+        clearInterval(reloj); avance(100); bot.textContent = "Licencia vinculada ✓";
+        setTimeout(pintarLicencia, 900);
+      }).catch(function () { parar(); decir("Sin conexión con IASYN. Revise su internet e intente nuevamente.", true); });
+    };
   }
   function pintarLicencia() {
     var caja = $("licCuerpo"); if (!caja) return;

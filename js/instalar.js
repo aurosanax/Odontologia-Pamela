@@ -103,15 +103,15 @@
   function unirLicencia() {
     if (!yaIns || !$("mUnir")) return Promise.resolve();
     var url = yaIns.url, e = yaIns.e, clave = lic.codigo + "|" + url;
-    if (lic.r !== "bien") { msg("mUnir", "aviso", "Para unir la licencia de este consultorio, escribe un código válido en el paso 1."); return Promise.resolve(); }
+    if (lic.r !== "bien") { msg("mUnir", "aviso", "Para vincular la licencia de este consultorio, escribe un código válido en el paso 1."); return Promise.resolve(); }
     if (unida === clave) return Promise.resolve();
-    unida = clave; msg("mUnir", "espera", "⏳ Uniendo la licencia a este consultorio…");
+    unida = clave; msg("mUnir", "espera", "⏳ Vinculando la licencia a este consultorio…");
     return post(TIENDA, { accion: "amarrarLicencia", codigo: lic.codigo, url_exec: url, gmail: "", version: String(e.version || "") }, 15000).then(function (j) {
       if (!yaIns || yaIns.url !== url) return;
-      if (j && j.ok === true) return msg("mUnir", "bien", "✅ Licencia " + lic.codigo + " unida a «" + (e.consultorio || "este consultorio") + "». No se cambió nada de la hoja.");
+      if (j && j.ok === true) return msg("mUnir", "bien", "✅ Licencia " + lic.codigo + " vinculada a «" + (e.consultorio || "este consultorio") + "». No se cambió nada de la hoja.");
       unida = "";
       var m = (j && !j.red && !j.raro && j.mensaje) || "";
-      msg("mUnir", "mal", /ya está instalada/i.test(m) ? "⛔ Esta licencia ya está unida a otro consultorio. En el panel toca «♻ Liberar instalación» o usa otra." : (m ? "⛔ " + m : "La tienda no respondió. Vuelve a escribir el código para reintentar."));
+      msg("mUnir", "mal", /ya está instalada/i.test(m) ? "⛔ Esta licencia ya está vinculada a otro consultorio. En el panel toca «♻ Liberar instalación» o usa otra." : (m ? "⛔ " + m : "La tienda no respondió. Vuelve a escribir el código para reintentar."));
     });
   }
 
