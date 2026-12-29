@@ -467,7 +467,7 @@
   function vPacientes() {
     return Promise.all([pedir("pacientes"), pedir("fichas")]).then(function (res) {
       var r = res[0], rf = res[1]; if (!r.ok) throw new Error(r.mensaje);
-      var l = r.datos || []; S.odoOk = !!rf.ok; // script 1.5.0: fichas y odontograma (con script viejo no se muestran)
+      var l = r.datos || []; S.odoOk = !!rf.ok; // script 1.5.1: fichas y odontograma (con script viejo no se muestran)
       if (S.odoOk) {
         var cl = function (c) { return O.soloNum(c).slice(-9); }, por = {};
         l.forEach(function (p) { por[cl(p.celular)] = p; });
@@ -523,7 +523,7 @@
         }).join("") + "</tbody></table>";
     }));
   }
-  /* ================= Ficha del paciente y odontograma (script 1.5.0) ================= */
+  /* ================= Ficha del paciente y odontograma (script 1.5.1) ================= */
   var HALL = { caries: ["Caries", "#d64545"], obturacion: ["Obturación", "#2a6fdb"], fractura: ["Fractura", "#e08a00"], sellante: ["Sellante", "#27a376"], endodoncia: ["Endodoncia", "#8e5bd6"], corona: ["Corona", "#c9a227"], ausente: ["Ausente", "#9aa6b2"], implante: ["Implante", "#475569"] };
   var HALL_CARA = ["sano", "caries", "obturacion", "fractura", "sellante"], HALL_TODO = ["sano", "ausente", "corona", "implante", "endodoncia"];
   var CARAS5 = ["V", "P", "M", "D", "O"];
@@ -608,7 +608,7 @@
     return Promise.all([pedir("ficha", { celular: p.celular }), pedir("odontograma", { celular: p.celular })]).then(function (x) {
       if (!x[0].ok || !x[1].ok) {
         var m = x[0].mensaje || x[1].mensaje || "";
-        $("sec").innerHTML = '<div class="cabeza"><h2>Odontograma</h2></div><div class="vacio">' + esc(/no reconocida/i.test(m) ? "Esta hoja necesita una actualización para usar el odontograma (script 1.5.0)." : m) + '</div><p class="centro"><button class="btn btn-g odo-b" id="oVolver">Volver a pacientes</button></p>';
+        $("sec").innerHTML = '<div class="cabeza"><h2>Odontograma</h2></div><div class="vacio">' + esc(/no reconocida/i.test(m) ? "Esta hoja necesita una actualización para usar el odontograma (script 1.5.1)." : m) + '</div><p class="centro"><button class="btn btn-g odo-b" id="oVolver">Volver a pacientes</button></p>';
         $("oVolver").onclick = function () { ir("pacientes"); }; return;
       }
       if (!x[0].datos) {

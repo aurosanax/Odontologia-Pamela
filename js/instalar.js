@@ -35,6 +35,7 @@
       .then(function (x) { clearTimeout(t); return x; });
   }
   function post(url, cuerpo, ms) { return pedir(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(cuerpo) }, ms); }
+  var yaIns = null, unida = "";
   function estadoDe(url, ms) { return pedir(url + "?accion=estado&_=" + Date.now(), { method: "GET" }, ms); }
   function confirmar(titulo, texto, si) {
     return new Promise(function (ok) {
@@ -68,14 +69,14 @@
       if (r.color === "rojo" || r.estado === "cerrada") { marcar("iLic", "mal"); lic.r = "cerrada"; return msg("mLic", "mal", "⛔ Esta licencia está cerrada o vencida. Renuévala en el panel."); }
       lic.r = "bien"; marcar("iLic", "bien");
       msg("mLic", "bien", "✅ Licencia válida" + (r.cliente ? " · " + r.cliente : "") + (r.vence ? " · vence " + r.vence : ""));
-      habilitar();
+      habilitar(); unirLicencia();
     });
   }
 
   /* ---------- 2) Dirección /exec ---------- */
   function revisarExec() {
     var crudo = String($("iUrl").value || "").trim(), url = limpiarExec(crudo), turno = ++turnoEx;
-    ex = { url: url, ok: false, version: "", hojas: 0 };
+    ex = { url: url, ok: false, version: "", hojas: 0 }; yaIns = null;
     $("yaInstalado").classList.add("oculto"); $("formInstalar").classList.remove("oculto");
     marcar("iUrl", ""); habilitar();
     if (!crudo) return Promise.resolve(msg("mUrl", "", ""));
@@ -86,7 +87,7 @@
       if (e.red) { marcar("iUrl", "mal"); return msg("mUrl", "mal", e.tiempo ? "Google tardó mucho. Vuelve a pegarla." : "No responde. Revisa que esté implementada como «Aplicación web» con acceso «Cualquier usuario»."); }
       if (!e || e.ok !== true || e.sistema !== "ODONTOLOGIA") { marcar("iUrl", "mal"); return msg("mUrl", "mal", "⛔ Esa dirección es de otro sistema. La hoja debe ser copia de ODONTOLOGIA-MAESTRO."); }
       if (versionMenor(e.version, CFG.SCRIPT)) { marcar("iUrl", "mal"); return msg("mUrl", "mal", "El script de esa hoja es viejo (" + e.version + "). Copia otra vez del MAESTRO o pega el script " + CFG.SCRIPT + " y publica una «Nueva versión»."); }
-      if (e.instalado) { marcar("iUrl", "mal"); msg("mUrl", "aviso", "⚠ Este consultorio ya está instalado" + (e.consultorio ? ": «" + e.consultorio + "»" : "") + ". No se instala dos veces."); return mostrarYaInstalado(url, e); }
+      if (e.instalado) { marcar("iUrl", "mal"); msg("mUrl", "aviso", "⚠ Este consultorio ya está instalado" + (e.consultorio ? ": «" + e.consultorio + "»" : "") + ". No se instala dos veces."); yaIns = { url: url, e: e }; mostrarYaInstalado(url, e); return unirLicencia(); }
       ex = { url: url, ok: true, version: e.version, hojas: (e.hojas || []).length };
       marcar("iUrl", "bien"); msg("mUrl", "bien", "✅ Conectada · script " + e.version + " · hoja «" + (e.hoja || "") + "» · lista para instalar");
       habilitar();
@@ -95,8 +96,23 @@
   function mostrarYaInstalado(url, e) {
     var caja = $("yaInstalado");
     caja.innerHTML = '<p class="nota"><b>✅ ' + esc(e.consultorio || "Consultorio") + "</b> · ábrelo con estos enlaces:</p>" +
-      enlaces(codigoDe(e.consultorio), url).map(function (x) { return '<a class="btn btn-g" href="' + esc(x.enlace) + '">' + esc(x.quien) + "</a> "; }).join("");
+      enlaces(codigoDe(e.consultorio), url).map(function (x) { return '<a class="btn btn-g" href="' + esc(x.enlace) + '">' + esc(x.quien) + "</a> "; }).join("") + '<p class="ins-msg" id="mUnir"></p>';
     caja.classList.remove("oculto"); $("formInstalar").classList.add("oculto");
+  }
+  /* 1.5.1 · consultorio YA instalado + licencia válida: une la licencia sin instalar ni tocar la hoja (solo avisa a la tienda). */
+  function unirLicencia() {
+    if (!yaIns || !$("mUnir")) return Promise.resolve();
+    var url = yaIns.url, e = yaIns.e, clave = lic.codigo + "|" + url;
+    if (lic.r !== "bien") { msg("mUnir", "aviso", "Para unir la licencia de este consultorio, escribe un código válido en el paso 1."); return Promise.resolve(); }
+    if (unida === clave) return Promise.resolve();
+    unida = clave; msg("mUnir", "espera", "⏳ Uniendo la licencia a este consultorio…");
+    return post(TIENDA, { accion: "amarrarLicencia", codigo: lic.codigo, url_exec: url, gmail: "", version: String(e.version || "") }, 15000).then(function (j) {
+      if (!yaIns || yaIns.url !== url) return;
+      if (j && j.ok === true) return msg("mUnir", "bien", "✅ Licencia " + lic.codigo + " unida a «" + (e.consultorio || "este consultorio") + "». No se cambió nada de la hoja.");
+      unida = "";
+      var m = (j && !j.red && !j.raro && j.mensaje) || "";
+      msg("mUnir", "mal", /ya está instalada/i.test(m) ? "⛔ Esta licencia ya está unida a otro consultorio. En el panel toca «♻ Liberar instalación» o usa otra." : (m ? "⛔ " + m : "La tienda no respondió. Vuelve a escribir el código para reintentar."));
+    });
   }
 
   /* ---------- 3) Datos ---------- */
