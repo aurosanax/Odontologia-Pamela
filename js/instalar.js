@@ -19,6 +19,7 @@
   /* ---------- utilidades ---------- */
   function msg(id, tipo, t) { var e = $(id); if (e) { e.className = "ins-msg " + (tipo || ""); e.textContent = t || ""; } }
   function marcar(id, tipo) { var e = $(id); if (e) { e.classList.remove("bien", "mal"); if (tipo) e.classList.add(tipo); } }
+  var cortoDe = null; // 1.5.4: enlace corto que devolvió la tienda al vincular
   function idExec(u) { var m = /\/macros\/s\/([A-Za-z0-9_-]{20,120})\/exec$/.exec(String(u || "")); return m ? m[1] : ""; }
   function limpiarExec(v) {
     var m = /^https:\/\/script\.google\.com\/(?:a\/[^/]+\/)?macros\/s\/([A-Za-z0-9_-]{20,120})\/(?:exec|dev)/.exec(String(v || "").trim().replace(/\s+/g, ""));
@@ -196,7 +197,7 @@
   }
   function amarrar(url) {
     return post(TIENDA, { accion: "amarrarLicencia", codigo: lic.codigo, url_exec: url, gmail: "", version: String(ex.version || "") }, 15000).then(function (j) {
-      if (j && j.ok === true) return ["✅", lic.codigo];
+      if (j && j.ok === true) { cortoDe = /^[a-z0-9]{2,40}$/.test(String(j.corto || "")) ? { url: url, c: j.corto } : null; return ["✅", lic.codigo]; }
       if (j && !j.red && !j.raro) return ["⚠", (j.mensaje || "no se amarró") + " · el consultorio sí quedó instalado"];
       return ["⚠", "la tienda no respondió · el consultorio sí quedó instalado"];
     });
@@ -205,7 +206,7 @@
   /* ---------- 5) Listo: 4 enlaces + QR (sin licencia) ---------- */
   function enlaces(codigo, url) {
     var base = String(g.location.href).split("#")[0].split("?")[0].replace(/[^/]*$/, "");
-    var q = "?x=" + encodeURIComponent(idExec(url)) + (codigo ? "&n=" + encodeURIComponent(codigo) : "");
+    var q = cortoDe && cortoDe.url === url ? "?c=" + cortoDe.c : "?x=" + encodeURIComponent(idExec(url)) + (codigo ? "&n=" + encodeURIComponent(codigo) : ""); /* 1.5.4: corto si la tienda lo da */
     return [
       { quien: "👑 Dueño", para: "Panel · entra con tu usuario", enlace: base + "panel.html" + q },
       { quien: "🧑‍💼 Secretaria", para: "Panel · usuario que crea el dueño", enlace: base + "panel.html" + q },
