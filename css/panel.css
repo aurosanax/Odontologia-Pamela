@@ -307,3 +307,33 @@ body.con-menu .chip { padding-top:10px; padding-bottom:10px; }
 .odo-grupo .chip.on .pto { box-shadow:0 0 0 2px #fff; }
 .odo-hist { border-top:1px solid var(--borde); padding-top:10px; font-size:.86rem; color:var(--tenue); }
 .odo-hist div { padding:3px 0; }
+
+/* 1.5.0 · capa premium del odontograma (toques de 44 px, letra de 13 px o más, simetría) */
+.odo-atras { display:inline-flex; align-items:center; min-height:44px; padding:0 4px; margin:-6px 0 0; background:none; border:0; color:var(--principal); font-weight:700; font-size:.95rem; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+.odo-atras:focus-visible, .odo-quitar button:focus-visible { outline:3px solid var(--principal); outline-offset:2px; border-radius:6px; }
+.odo-b { min-height:44px; padding:0 16px; white-space:nowrap; font-size:.92rem; }
+.odo-ficha { margin:-4px 0 14px; font-size:.95rem; }
+.odo-quitar { margin:18px 0 0; text-align:center; }
+.odo-quitar button { min-height:44px; background:none; border:0; color:var(--mal); font-weight:600; font-size:.92rem; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.odo-arco { padding:14px 2px 12px; }
+.odo-tit { font-size:.82rem; letter-spacing:0; margin:2px 0 8px; }
+.dte i { font-size:.82rem; min-height:18px; line-height:18px; }
+.dte { min-height:44px; padding:3px 0; }
+.dte svg { filter:drop-shadow(0 1px 1.5px rgba(10,37,64,.14)); }
+.dte:hover { background:#eef6fb; }
+.odo-sep { height:1px; margin:12px 6px; }
+.odo-leyenda { font-size:.86rem; gap:10px 16px; justify-content:center; }
+.odo-leyenda span { min-height:28px; }
+.seg button { font-size:.95rem; }
+.odo-grupo .chip { font-size:.92rem; }
+.odo-grande { filter:drop-shadow(0 2px 6px rgba(10,37,64,.16)); }
+.odo-hist { font-size:.88rem; }
+.odo-hist .et { display:block; margin-bottom:4px; }
+@media (max-width:384px) {
+  .odo-fila .q { flex-wrap:wrap; row-gap:6px; }
+  .odo-fila .q .dte { flex:0 0 25%; max-width:25%; }
+}
+.odo-grupo .et, .odo-hist .et { font-weight:700; font-size:.9rem; color:#24435f; }
+.odo-form input, .odo-form select, .odo-form textarea, .odo-ver select { min-height:44px; }
+.odo-form textarea { min-height:88px; }
+@media (max-width:1099px) { .odo-fila .q { gap:0; } .odo-arco { padding-left:0; padding-right:0; } }

@@ -556,15 +556,16 @@
     var T = est.T, st = "#6b7f92", P = {};
     var col = function (c) { var h = est[c]; return ["caries", "obturacion", "fractura", "sellante"].indexOf(h) >= 0 ? HALL[h][1] : "#fff"; };
     P[arr] = "0,0 40,0 27,13 13,13"; P[aba] = "0,40 40,40 27,27 13,27"; P[izq] = "0,0 13,13 13,27 0,40"; P[der] = "40,0 27,13 27,27 40,40";
-    var s = '<svg viewBox="-2 -2 44 44"' + (o.w ? ' width="' + o.w + '" height="' + o.w + '"' : "") + ' aria-hidden="true" focusable="false">';
+    var s = '<svg viewBox="-4 -4 48 48"' + (o.w ? ' width="' + o.w + '" height="' + o.w + '"' : "") + ' aria-hidden="true" focusable="false"><defs><clipPath id="odoClip"><rect width="40" height="40" rx="9"/></clipPath></defs>';
     if (T === "ausente") s += '<rect x="2" y="2" width="36" height="36" rx="6" fill="#eef1f4" stroke="#9aa6b2"/><path d="M9 9L31 31M31 9L9 31" stroke="#6b7f92" stroke-width="3" stroke-linecap="round"/>';
     else {
-      ["V", "P", "M", "D"].forEach(function (c) { s += '<polygon data-c="' + c + '" points="' + P[c] + '" fill="' + col(c) + '" stroke="' + st + '" stroke-width="1.2"/>'; });
-      s += '<rect data-c="O" x="13" y="13" width="14" height="14" fill="' + col("O") + '" stroke="' + st + '" stroke-width="1.2"/>';
+      s += '<g clip-path="url(#odoClip)">';
+      ["V", "P", "M", "D"].forEach(function (c) { s += '<polygon data-c="' + c + '" points="' + P[c] + '" fill="' + col(c) + '" stroke="' + st + '" stroke-width="1.2" stroke-linejoin="round"/>'; });
+      s += '<rect data-c="O" x="13" y="13" width="14" height="14" rx="2" fill="' + col("O") + '" stroke="' + st + '" stroke-width="1.2"/></g><rect x="0.6" y="0.6" width="38.8" height="38.8" rx="9" fill="none" stroke="' + st + '" stroke-width="1.4" pointer-events="none"/>';
       if (T === "corona") s += '<rect x="1.5" y="1.5" width="37" height="37" rx="5" fill="none" stroke="' + HALL.corona[1] + '" stroke-width="3" pointer-events="none"/>';
       if (T === "endodoncia") s += '<path d="M20 4V36" stroke="' + HALL.endodoncia[1] + '" stroke-width="3.2" stroke-linecap="round" pointer-events="none"/>';
       if (T === "implante") s += '<circle cx="20" cy="20" r="17" fill="#fff" fill-opacity=".6" stroke="' + HALL.implante[1] + '" stroke-width="3" pointer-events="none"/><path d="M20 8V32M12 14H28M12 22H28" stroke="' + HALL.implante[1] + '" stroke-width="2.5" pointer-events="none"/>';
-      if (o.sel && o.sel !== "T") s += o.sel === "O" ? '<rect x="13" y="13" width="14" height="14" fill="none" stroke="#0077b6" stroke-width="2.8" pointer-events="none"/>' : '<polygon points="' + P[o.sel] + '" fill="none" stroke="#0077b6" stroke-width="2.8" pointer-events="none"/>';
+      if (o.sel && o.sel !== "T") s += o.sel === "O" ? '<rect x="13" y="13" width="14" height="14" fill="none" stroke="#0a2540" stroke-width="5" clip-path="url(#odoClip)" pointer-events="none"/>' : '<polygon points="' + P[o.sel] + '" fill="none" stroke="#0a2540" stroke-width="5" clip-path="url(#odoClip)" pointer-events="none"/>';
     }
     return s + "</svg>";
   }
@@ -577,15 +578,15 @@
       f = f || { nombre: p.nombre || "", celular: p.celular || "", cedula: "", nacimiento: "", alergias: "", nota: "" };
       var existe = !!f.id, campo = function (k, et, tipo, extra) { return '<div class="campo"><label class="et" for="f_' + k + '">' + et + '</label><input id="f_' + k + '" ' + (tipo || 'type="text"') + ' value="' + esc(f[k] || "") + '" ' + (extra || "") + "></div>"; };
       var botones = [{ t: "Volver", fn: function (c) { c(); if (alCancelar) alCancelar(); } }];
-      if (existe && dueno()) botones.push({ t: "Eliminar ficha", cls: "btn-mal", fn: function (c) {
-        confirmar("¿Mandar la ficha de «" + f.nombre + "» a la papelera? El odontograma queda guardado y vuelve si la restauras.", "Sí, a la papelera", "btn-mal").then(function (si) {
+      var enviarPapelera = function (c) {
+        confirmar("¿Enviar la ficha de «" + f.nombre + "» a la papelera? Su odontograma se conserva y se recupera al restaurarla.", "Enviar a la papelera", "btn-mal").then(function (si) {
           if (si) seguro(pedir("eliminarFicha", { celular: f.celular }).then(function (r) { O.aviso(r.ok ? "Ficha enviada a la papelera." : r.mensaje, r.ok ? "ok" : "error"); if (r.ok) { c(); ir("pacientes"); } }));
         });
-      } });
+      };
       botones.push({ t: "Guardar ficha", cls: "btn-p", fn: function (c, b, v) {
         var g = function (k) { return v.querySelector("#f_" + k).value.trim(); };
-        if (!g("nombre")) return O.aviso("Escribe el nombre del paciente.", "error");
-        if (O.soloNum(g("celular")).length < 9) return O.aviso("Escribe el celular completo.", "error");
+        if (!g("nombre")) return O.aviso("Ingrese el nombre del paciente.", "error");
+        if (O.soloNum(g("celular")).length < 9) return O.aviso("Ingrese el número de celular completo.", "error");
         ocupado(b, true);
         seguro(pedir("guardarFicha", { nombre: g("nombre"), celular: g("celular"), cedula: g("cedula"), nacimiento: g("nacimiento"), alergias: g("alergias"), nota: g("nota") }).then(function (r) {
           ocupado(b, false); if (!r.ok) return O.aviso(r.mensaje, "error");
@@ -593,11 +594,13 @@
         }).catch(function (e) { ocupado(b, false); throw e; }));
       } });
       ventana(existe ? "Ficha del paciente" : "Nuevo paciente",
-        campo("nombre", "Nombre completo", 'type="text" maxlength="120" autocomplete="off"') + campo("celular", "Celular", 'type="tel" inputmode="tel" maxlength="20"') +
+        '<div class="odo-form">' + campo("nombre", "Nombre completo", 'type="text" maxlength="120" autocomplete="off"') + campo("celular", "Celular", 'type="tel" inputmode="tel" maxlength="20"') +
         '<div class="fila2">' + campo("cedula", "Cédula (opcional)", 'type="text" inputmode="numeric" maxlength="20"') + campo("nacimiento", "Nacimiento (opcional)", 'type="date"') + "</div>" +
         '<div class="campo"><label class="et" for="f_alergias">Alergias (opcional)</label><input id="f_alergias" type="text" maxlength="300" value="' + esc(f.alergias || "") + '" placeholder="Ej.: penicilina, látex"></div>' +
         '<div class="campo"><label class="et" for="f_nota">Nota (opcional)</label><textarea id="f_nota" maxlength="500">' + esc(f.nota || "") + "</textarea></div>" +
-        '<p class="nota">Son datos de salud: solo se ven con tu clave, nunca en la página pública.</p>', botones);
+        '<p class="nota">Información de salud: solo se ve con clave de acceso y nunca se publica en la página web.</p>' +
+        (existe && dueno() ? '<p class="odo-quitar"><button type="button" id="fQuitar">Enviar ficha a la papelera</button></p>' : "") + "</div>", botones);
+      var vq = document.querySelector("#fQuitar"); if (vq) vq.onclick = function () { enviarPapelera(function () { var vv = vq.closest(".velo"); if (vv) vv.remove(); }); };
     }));
   }
   function vOdo() {
@@ -605,11 +608,11 @@
     return Promise.all([pedir("ficha", { celular: p.celular }), pedir("odontograma", { celular: p.celular })]).then(function (x) {
       if (!x[0].ok || !x[1].ok) {
         var m = x[0].mensaje || x[1].mensaje || "";
-        $("sec").innerHTML = '<div class="cabeza"><h2>Odontograma</h2></div><div class="vacio">' + esc(/no reconocida/i.test(m) ? "Esta hoja todavía tiene el script anterior. Pega el script 1.5.0 para usar el odontograma." : m) + '</div><p class="centro"><button class="btn btn-g" id="oVolver">← Pacientes</button></p>';
+        $("sec").innerHTML = '<div class="cabeza"><h2>Odontograma</h2></div><div class="vacio">' + esc(/no reconocida/i.test(m) ? "Esta hoja necesita una actualización para usar el odontograma (script 1.5.0)." : m) + '</div><p class="centro"><button class="btn btn-g odo-b" id="oVolver">Volver a pacientes</button></p>';
         $("oVolver").onclick = function () { ir("pacientes"); }; return;
       }
       if (!x[0].datos) {
-        $("sec").innerHTML = '<div class="cabeza"><h2>Odontograma</h2></div><div class="vacio">Primero hay que crear la ficha de ' + esc(p.nombre) + ".</div>";
+        $("sec").innerHTML = '<div class="cabeza"><h2>Odontograma</h2></div><div class="vacio">Cree la ficha de ' + esc(p.nombre) + " para abrir su odontograma.</div>";
         return modalFicha(p, function () { ir("odo"); }, function () { ir("pacientes"); });
       }
       var a = edad(x[0].datos.nacimiento);
@@ -629,16 +632,16 @@
       }).join("");
     };
     var usados = {}; Object.keys(est).forEach(function (n) { Object.keys(est[n]).forEach(function (c) { if (est[n][c] && est[n][c] !== "sano") usados[est[n][c]] = 1; }); });
-    $("sec").innerHTML = '<div class="cabeza"><h2>' + esc(f.nombre) + '</h2><button class="btn btn-g btn-peq" id="oVolver">← Pacientes</button></div>' +
-      '<div class="odo-ficha"><span>' + esc(f.celular) + (f.cedula ? " · CI " + esc(f.cedula) : "") + (a !== null ? " · " + a + (a === 1 ? " año" : " años") : "") + '</span><button class="btn btn-g btn-peq" id="oFicha">Editar ficha</button></div>' +
+    $("sec").innerHTML = '<button type="button" class="odo-atras" id="oVolver">' + "Volver a pacientes" + '</button><div class="cabeza"><h2>' + esc(f.nombre) + '</h2><button class="btn btn-g odo-b" id="oFicha">Editar ficha</button></div>' +
+      '<div class="odo-ficha"><span>' + esc(f.celular) + (f.cedula ? " · Cédula " + esc(f.cedula) : "") + (a !== null ? " · " + a + (a === 1 ? " año" : " años") : "") + "</span></div>" +
       (f.alergias ? '<div class="odo-alerta"><b>Alergias:</b> ' + esc(f.alergias) + "</div>" : "") +
       '<div class="odo-barra"><div class="seg" role="group" aria-label="Tipo de dentadura"><button type="button" data-t="adulto" class="' + (od.tipo === "adulto" ? "on" : "") + '">Adulto</button><button type="button" data-t="nino" class="' + (od.tipo === "nino" ? "on" : "") + '">Niño</button></div>' +
-      '<div class="odo-ver"><label class="et" for="oVer">Ver el estado al</label><select id="oVer"><option value="' + esc(od.hoy) + '"' + (editable ? " selected" : "") + ">Hoy · se puede editar</option>" + fechas.map(function (x) { return '<option value="' + esc(x) + '"' + (od.ver === x ? " selected" : "") + ">" + esc(fecha(x)) + " · solo ver</option>"; }).join("") + "</select></div></div>" +
+      '<div class="odo-ver"><label class="et" for="oVer">Estado al</label><select id="oVer"><option value="' + esc(od.hoy) + '"' + (editable ? " selected" : "") + ">Hoy · editable</option>" + fechas.map(function (x) { return '<option value="' + esc(x) + '"' + (od.ver === x ? " selected" : "") + ">" + esc(fecha(x)) + " · solo consulta</option>"; }).join("") + "</select></div></div>" +
       '<div class="seg odo-lado" role="group" aria-label="Lado de la boca"><button type="button" data-l="d" class="' + (od.lado === "d" ? "on" : "") + '">Lado derecho</button><button type="button" data-l="i" class="' + (od.lado === "i" ? "on" : "") + '">Lado izquierdo</button></div>' +
-      (editable ? "" : '<div class="odo-aviso">Estás viendo cómo estaba al ' + esc(fecha(od.ver)) + ". Para marcar dientes elige «Hoy».</div>") +
+      (editable ? "" : '<div class="odo-aviso">Consulta del estado al ' + esc(fecha(od.ver)) + ". Para registrar hallazgos, seleccione «Hoy».</div>") +
       '<div class="tarjeta odo-arco lado-' + od.lado + '"><div class="odo-tit">Arriba</div><div class="odo-fila" id="oSup">' + arco(ARCO[od.tipo].sup) + '</div><div class="odo-sep"></div><div class="odo-fila" id="oInf">' + arco(ARCO[od.tipo].inf) + '</div><div class="odo-tit">Abajo</div></div>' +
       '<div class="tarjeta odo-leyenda">' + Object.keys(HALL).map(function (h) { return '<span class="' + (usados[h] ? "" : "tenue") + '"><b style="background:' + HALL[h][1] + '"></b>' + HALL[h][0] + "</span>"; }).join("") + "</div>" +
-      '<p class="nota">' + (editable ? "Toca un diente para marcarlo. Cada cambio queda guardado con su fecha." : "Solo lectura.") + "</p>";
+      '<p class="nota">' + (editable ? "Toque un diente para registrar un hallazgo. Cada cambio queda guardado con su fecha." : "Modo consulta: no se puede modificar.") + "</p>";
     $("oVolver").onclick = function () { ir("pacientes"); };
     $("oFicha").onclick = function () { modalFicha({ nombre: f.nombre, celular: f.celular }, function () { ir("odo"); }); };
     $("oVer").onchange = function () { od.ver = this.value; pintarOdo(); };
@@ -648,25 +651,25 @@
   }
   function modalDiente(n) {
     var od = S.odo, editable = od.ver === od.hoy, est0 = estadoEn(od.filas, od.ver)[n] || {}, draft = Object.assign({}, est0), cara = "O";
-    var cuerpo = document.createElement("div");
+    var cuerpo = document.createElement("div"); cuerpo.className = "odo-form";
     var hist = od.filas.filter(function (r) { return Number(r.d) === n; }).reverse().slice(0, 10);
     var chip = function (attr, val, txt, on, color) { return '<button type="button" class="chip' + (on ? " on" : "") + '" ' + attr + '="' + val + '">' + (color ? '<b class="pto" style="background:' + color + '"></b>' : "") + esc(txt) + "</button>"; };
     var pintar = function () {
       cuerpo.innerHTML = '<p class="nota">' + esc(nombreDiente(n)) + "</p>" +
         '<div class="odo-grande" id="dGrande">' + svgDiente(n, draft, { sel: editable ? cara : "" }) + "</div>" +
         (editable ? '<div class="odo-grupo"><span class="et">1. Elige la cara</span><div class="chips">' + CARAS5.map(function (c) { return chip("data-cara", c, caraNombre(c, n), cara === c); }).join("") + "</div></div>" +
-          '<div class="odo-grupo"><span class="et">2. ¿Qué tiene la cara ' + esc(caraNombre(cara, n).toLowerCase()) + "?</span>" + (draft.T === "ausente" ? '<p class="nota">El diente está marcado como ausente.</p>' : '<div class="chips">' + HALL_CARA.map(function (h) { return chip("data-h", h, hNombre(h), (draft[cara] || "sano") === h, HALL[h] && HALL[h][1]); }).join("") + "</div>") + "</div>" +
-          '<div class="odo-grupo"><span class="et">O marca todo el diente</span><div class="chips">' + HALL_TODO.map(function (h) { return chip("data-t", h, hNombre(h), (draft.T || "sano") === h, HALL[h] && HALL[h][1]); }).join("") + "</div></div>" +
+          '<div class="odo-grupo"><span class="et">2. Hallazgo en la cara ' + esc(caraNombre(cara, n).toLowerCase()) + "</span>" + (draft.T === "ausente" ? '<p class="nota">Diente ausente: no hay caras que marcar.</p>' : '<div class="chips">' + HALL_CARA.map(function (h) { return chip("data-h", h, hNombre(h), (draft[cara] || "sano") === h, HALL[h] && HALL[h][1]); }).join("") + "</div>") + "</div>" +
+          '<div class="odo-grupo"><span class="et">O seleccione el diente completo</span><div class="chips">' + HALL_TODO.map(function (h) { return chip("data-t", h, hNombre(h), (draft.T || "sano") === h, HALL[h] && HALL[h][1]); }).join("") + "</div></div>" +
           '<div class="campo"><label class="et" for="dNota">Nota (opcional)</label><input id="dNota" type="text" maxlength="200" placeholder="Ej.: se controla en 6 meses"></div>'
           : '<p class="nota">Ahora: ' + esc(resumenDiente(draft)) + ".</p>") +
-        (hist.length ? '<div class="odo-hist"><span class="et">Historial del diente</span>' + hist.map(function (r) { return "<div><b>" + esc(fecha(r.f)) + "</b> · " + esc(caraNombre(r.c, n)) + ": " + esc(hNombre(r.h)) + (r.n ? " · " + esc(r.n) : "") + "</div>"; }).join("") + "</div>" : "");
+        (hist.length ? '<div class="odo-hist"><span class="et">Historial de este diente</span>' + hist.map(function (r) { return "<div><b>" + esc(fecha(r.f)) + "</b> · " + esc(caraNombre(r.c, n)) + ": " + esc(hNombre(r.h)) + (r.n ? " · " + esc(r.n) : "") + "</div>"; }).join("") + "</div>" : "");
     };
     var nota = ""; pintar();
     var botones = [{ t: editable ? "Cancelar" : "Cerrar" }];
     if (editable) botones.push({ t: "Guardar diente", cls: "btn-p", fn: function (cerrar, b) {
       var cambios = {}, hay = false;
       ["V", "P", "M", "D", "O", "T"].forEach(function (c) { if ((draft[c] || "sano") !== (est0[c] || "sano")) { cambios[c] = draft[c] || "sano"; hay = true; } });
-      if (!hay) { cerrar(); return O.aviso("No hubo cambios."); }
+      if (!hay) { cerrar(); return O.aviso("Sin cambios para guardar."); }
       var nt = cuerpo.querySelector("#dNota"); nota = nt ? nt.value.trim() : "";
       ocupado(b, true);
       seguro(pedir("guardarDiente", { celular: od.ficha.celular, diente: n, caras: cambios, nota: nota }).then(function (r) {
