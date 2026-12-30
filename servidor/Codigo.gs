@@ -16,7 +16,7 @@
  * - Si falta una columna, el script la agrega sola al final (no reordena nada).
  * - Claves con SHA-256 + sal, sesión con vencimiento, roles y bitácora.
  */
-var VERSION = "1.5.6";
+var VERSION = "1.6.0";
 var HOJAS = {
   Configuracion: ["clave", "valor", "descripcion"],
   Servicios: ["id", "nombre", "descripcion", "precio", "duracion_min", "foto", "foto_movil", "orden", "activo", "creado"],
@@ -27,6 +27,7 @@ var HOJAS = {
   Usuarios: ["usuario", "nombre", "rol", "sal", "hash", "activo", "creado", "ultimo_ingreso"],
   Papelera: ["id", "fecha", "usuario", "pestana", "registro_id", "resumen", "datos"],
   Bloqueos: ["id", "fecha", "desde", "hasta", "motivo", "activo", "creado", "usuario"], // 1.4.0: horas sueltas sin atención (se crea sola)
+  Excepciones: ["id", "fecha", "tipo", "rangos", "motivo", "activo", "creado", "usuario"], // 1.6.0: horario distinto o sin atención en un día puntual (se crea sola)
   Fichas: ["id", "clave", "nombre", "celular", "cedula", "nacimiento", "alergias", "nota", "creado", "actualizado", "actualizado_por"], // 1.5.0: ficha del paciente (se crea sola)
   Odontograma: ["id", "clave", "fecha", "diente", "cara", "hallazgo", "nota", "usuario", "creado"], // 1.5.0: un renglón por cambio
   Bitacora: ["fecha", "usuario", "accion", "detalle"]
@@ -173,6 +174,9 @@ var ACCIONES = {
   bloqueos: { roles: TODOS, fn: listarBloqueos }, // 1.4.0
   guardarBloqueo: { roles: TODOS, fn: guardarBloqueo },
   quitarBloqueo: { roles: TODOS, fn: quitarBloqueo },
+  excepciones: { roles: TODOS, fn: listarExcepciones }, // 1.6.0
+  guardarExcepcion: { roles: TODOS, fn: guardarExcepcion },
+  quitarExcepcion: { roles: TODOS, fn: quitarExcepcion },
   bitacora: { roles: DUENO, fn: function () { return { ok: true, datos: filas("Bitacora").reverse().slice(0, 400) }; } },
   cerrar: { roles: TODOS, fn: function (d) { CacheService.getScriptCache().remove("t_" + d.token); return { ok: true }; } }
 };
@@ -356,6 +360,16 @@ function duracionServicio(id) {
 function bloqueosDe(fecha, todos) {
   return (todos || filas("Bloqueos")).filter(function (b) { return sn(b.activo) && (!fecha || b.fecha === fecha) && aMin(b.hasta) > aMin(b.desde); });
 }
+/* 1.6.0 · Horario de un día: si hay una excepción activa para esa fecha manda ella («cerrado» o su propio horario); si no, el horario de la semana. */
+function excepcionDe(fecha, todas) {
+  var l = (todas || filas("Excepciones")).filter(function (e) { return sn(e.activo) && e.fecha === fecha; });
+  return l.length ? l[l.length - 1] : null;
+}
+function rangosDelDia(fecha, c, pre) {
+  var ex = excepcionDe(fecha, pre && pre.excepciones);
+  if (ex) return ex.tipo === "cerrado" ? [] : rangos(ex.rangos);
+  return rangos(c["horario_" + diaSemana(fecha)]);
+}
 /* 1.4.0: «pre» trae citas y bloqueos ya leídos (disponibilidad de muchos días con una sola lectura de la hoja). */
 function horasLibres(fecha, servicioId, ignorarId, interno, pre) {
   if (!instalado() || !/^\d{4}-\d{2}-\d{2}$/.test(fecha || "")) return [];
@@ -376,7 +390,7 @@ function horasLibres(fecha, servicioId, ignorarId, interno, pre) {
     minimo = aMin(a) + (interno ? 0 : num(c.cita_anticipacion_horas, 2) * 60);
   }
   var out = [];
-  rangos(c["horario_" + diaSemana(fecha)]).forEach(function (rg) {
+  rangosDelDia(fecha, c, pre).forEach(function (rg) {
     for (var t = rg[0]; t + dur <= rg[1]; t += paso) {
       if (t < minimo) continue;
       var cruza = ocupadas.some(function (o) { return t < o[1] && t + dur > o[0]; });
@@ -392,10 +406,10 @@ function disponibilidad(servicioId) {
   var c = cfg(), h = hoy(), out = {};
   if (!sn(c.citas_activas)) return { ok: true, activas: false, dias: {}, hoy: h, version: VERSION };
   var n = Math.max(1, Math.min(120, num(c.cita_dias_adelante, 30)));
-  var pre = { citas: filas("Citas"), bloqueos: filas("Bloqueos"), dur: duracionServicio(servicioId).dur, ahoraHM: Utilities.formatDate(new Date(), zona(), "HH:mm") };
+  var pre = { citas: filas("Citas"), bloqueos: filas("Bloqueos"), excepciones: filas("Excepciones"), dur: duracionServicio(servicioId).dur, ahoraHM: Utilities.formatDate(new Date(), zona(), "HH:mm") };
   for (var i = 0; i <= n; i++) {
     var f = sumarDias(h, i);
-    if (!rangos(c["horario_" + diaSemana(f)]).length || String(c.dias_cerrados || "").indexOf(f) >= 0) continue;
+    if (!rangosDelDia(f, c, pre).length || String(c.dias_cerrados || "").indexOf(f) >= 0) continue;
     out[f] = horasLibres(f, servicioId, "", false, pre);
   }
   return { ok: true, activas: true, dias: out, hoy: h, confirmar_solas: confirmarSolas(), version: VERSION };
@@ -486,6 +500,41 @@ function quitarBloqueo(d, u) {
   var r = buscar("Bloqueos", "id", d.id); if (!r) return { ok: false, mensaje: "Ese bloqueo ya no existe. Toca Actualizar." };
   cambiar("Bloqueos", r._fila, { activo: "no" });
   bitacora(u.usuario, "bloqueo quitado", r.id + " · " + r.fecha + " " + r.desde + "-" + r.hasta);
+  return { ok: true };
+}
+
+/* ======================= 1.6.0 · Disponibilidad de un día puntual (panel) ======================= */
+function listarExcepciones(d) {
+  var l = filas("Excepciones").filter(function (e) { return sn(e.activo) && (!d.desde || e.fecha >= d.desde) && (!d.hasta || e.fecha <= d.hasta); });
+  return { ok: true, datos: l.map(limpiarObj).map(function (e) { e.motivo = sinApostrofe(e.motivo); return e; }) };
+}
+function guardarExcepcion(d, u) {
+  var fechas = (Array.isArray(d.fechas) ? d.fechas : String(d.fechas || "").split(/[,;\s]+/)).filter(function (f) { return /^\d{4}-\d{2}-\d{2}$/.test(f); });
+  var vistas = {}; fechas = fechas.filter(function (f) { if (vistas[f]) return false; vistas[f] = 1; return true; });
+  if (!fechas.length) return { ok: false, mensaje: "Elige al menos un día." };
+  if (fechas.length > 31) return { ok: false, mensaje: "Elige hasta 31 días a la vez." };
+  var h = hoy();
+  if (fechas.some(function (f) { return f < h; })) return { ok: false, mensaje: "No se puede cambiar un día que ya pasó." };
+  var tipo = d.tipo === "cerrado" ? "cerrado" : "horario", txt = "";
+  if (tipo === "horario") {
+    var r = rangos(d.rangos);
+    if (!r.length) return { ok: false, mensaje: "Escribe el horario de atención, por ejemplo 09:00-13:00." };
+    r.sort(function (a, b) { return a[0] - b[0]; });
+    for (var i = 1; i < r.length; i++) if (r[i][0] < r[i - 1][1]) return { ok: false, mensaje: "Los tramos del horario se cruzan. Revísalos." };
+    txt = r.map(function (x) { return aHora(x[0]) + "-" + aHora(x[1]); }).join(", ");
+  }
+  var antes = filas("Excepciones");
+  fechas.forEach(function (f) {
+    antes.forEach(function (e) { if (sn(e.activo) && e.fecha === f) cambiar("Excepciones", e._fila, { activo: "no" }); });
+    agregar("Excepciones", { id: codigo("X"), fecha: f, tipo: tipo, rangos: txt, motivo: limpio(d.motivo, 120), activo: "sí", creado: ahora(), usuario: u.usuario });
+  });
+  bitacora(u.usuario, "disponibilidad", fechas.length + " día(s) · " + (tipo === "cerrado" ? "sin atención" : txt) + " · " + fechas.slice(0, 3).join(", ") + (fechas.length > 3 ? "…" : ""));
+  return { ok: true, dias: fechas.length };
+}
+function quitarExcepcion(d, u) {
+  var r = buscar("Excepciones", "id", d.id); if (!r) return { ok: false, mensaje: "Ese cambio ya no existe. Toca Actualizar." };
+  cambiar("Excepciones", r._fila, { activo: "no" });
+  bitacora(u.usuario, "disponibilidad quitada", r.fecha + " vuelve al horario normal");
   return { ok: true };
 }
 

@@ -18,7 +18,7 @@ def sim(ruta):
     return json.loads(urllib.request.urlopen("http://127.0.0.1:%d%s" % (SIM, ruta)).read())
 
 def preparar(ctx):
-    # 1.5.6 · si SIM_AHORA está puesto (misma fecha en el simulador y en el navegador) las pruebas de calendario no dependen del día del mes
+    # 1.6.0 · si SIM_AHORA está puesto (misma fecha en el simulador y en el navegador) las pruebas de calendario no dependen del día del mes
     if os.environ.get("SIM_AHORA"): ctx.clock.set_system_time(os.environ["SIM_AHORA"])
     def script(route):
         r = route.request
@@ -313,7 +313,7 @@ def main():
             for est in ["vigente", "no_existe"]:
                 c, q = lic_ctx(est); pl = c.new_page(); pl.goto(base + "panel.html"); pl.wait_for_timeout(900)
                 ok(pl.locator("#iasynLicPausa, #iasynLicAviso").count() == 0, "licencia %s: no se ve nada" % est)
-                ok(len(q) == 1 and ("exec=" + urllib.parse.quote(URL_FALSA, safe="")) in q[0] and "version=1.5.6" in q[0], "licencia %s: pregunta a la tienda con SU /exec" % est); c.close()
+                ok(len(q) == 1 and ("exec=" + urllib.parse.quote(URL_FALSA, safe="")) in q[0] and "version=1.6.0" in q[0], "licencia %s: pregunta a la tienda con SU /exec" % est); c.close()
             c, q = lic_ctx("aviso"); pl = c.new_page(); pl.goto(base + "panel.html"); pl.wait_for_timeout(900)
             ok("vence en 3 días" in pl.inner_text("#iasynLicAviso"), "licencia por vencer: aviso en el panel"); pl.goto(base + "index.html"); pl.wait_for_timeout(900)
             ok(pl.locator("#iasynLicAviso").count() == 0, "licencia por vencer: los pacientes no ven el aviso"); c.close()
@@ -333,7 +333,7 @@ def main():
             pa.goto(base + "cita.html")
             expect(pa.locator("#cDias .dia").first).to_be_visible(timeout=8000)
             expect(pa.locator("#cPronto")).to_be_visible(timeout=8000)
-            ok(pa.locator("#cDias .dia.libre, #cDias .dia.pocas").count() >= 1 and pa.is_visible("#cLeyenda"), "agenda: calendario con días libres marcados y leyenda")  # 1.5.6: muestra solo el mes actual; a fin de mes quedan pocos días (antes exigía 5)
+            ok(pa.locator("#cDias .dia.libre, #cDias .dia.pocas").count() >= 1 and pa.is_visible("#cLeyenda"), "agenda: calendario con días libres marcados y leyenda")  # 1.6.0: muestra solo el mes actual; a fin de mes quedan pocos días (antes exigía 5)
             ok(pa.locator("#cDias .ds").count() == 7, "agenda: 7 columnas (lun a dom)")
             mes = pa.inner_text("#cMes"); pa.locator("#cMesSig").tap(); pa.wait_for_timeout(150)
             ok(pa.inner_text("#cMes") != mes, "agenda: pasar al mes siguiente"); pa.locator("#cMesAnt").tap(); pa.wait_for_timeout(150)

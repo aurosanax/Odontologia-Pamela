@@ -8,7 +8,7 @@ from navegador import ok, preparar, RAIZ, URL_FALSA, TIENDA, sim
 
 WEB, SIM = 8783, 8792
 N.SIM = SIM
-TABLAS = ["Configuracion", "Servicios", "Especialidades", "Promociones", "Resenas", "Citas", "Usuarios", "Papelera", "Bloqueos", "Fichas", "Odontograma", "Bitacora"]
+TABLAS = ["Configuracion", "Servicios", "Especialidades", "Promociones", "Resenas", "Citas", "Usuarios", "Papelera", "Bloqueos", "Excepciones", "Fichas", "Odontograma", "Bitacora"]
 
 def post(d):
     req = urllib.request.Request("http://127.0.0.1:%d/?" % SIM, data=json.dumps(d).encode(), method="POST")

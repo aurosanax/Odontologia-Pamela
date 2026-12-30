@@ -405,12 +405,13 @@
   /* ================= 1.4.0 · Agenda del día en bloques ================= */
   function vAgenda() {
     var f = S.diaAgenda || hoy(); S.diaAgenda = f;
-    return Promise.all([pedir("citas", { desde: f, hasta: f }), pedir("bloqueos", { desde: f, hasta: f }).catch(function () { return { ok: false }; })]).then(function (x) {
+    return Promise.all([pedir("citas", { desde: f, hasta: f }), pedir("bloqueos", { desde: f, hasta: f }).catch(function () { return { ok: false }; }), pedir("excepciones", { desde: f, hasta: f }).catch(function () { return { ok: false }; })]).then(function (x) {
+      var conExc = !!(x[2] && x[2].ok), exc = conExc ? (x[2].datos || []).filter(function (e) { return e.fecha === f; }).pop() : null; // 1.6.0: horario especial de este día
       var citas = (x[0].datos || []).filter(function (c) { return c.estado !== "Cancelada"; });
       var conBloqueos = !!(x[1] && x[1].ok), bloqueos = conBloqueos ? (x[1].datos || []) : [];
       var conf = S.conf, paso = Math.max(5, Number(conf.cita_minutos) || 30), aMin = function (h) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(h || "")); return m ? +m[1] * 60 + +m[2] : -1; };
       var aHora = function (m) { return ("0" + Math.floor(m / 60)).slice(-2) + ":" + ("0" + (m % 60)).slice(-2); };
-      var rg = O.rangos(conf["horario_" + O.diaSemana(f)]), cerrado = !rg.length || String(conf.dias_cerrados || "").indexOf(f) >= 0;
+      var rg = exc ? (exc.tipo === "cerrado" ? [] : O.rangos(exc.rangos)) : O.rangos(conf["horario_" + O.diaSemana(f)]), cerrado = !rg.length || String(conf.dias_cerrados || "").indexOf(f) >= 0;
       var ocup = citas.map(function (c) { var i = aMin(c.hora); return [i, i + (Number(c.duracion_min) || paso)]; })
         .concat(bloqueos.map(function (b) { return [aMin(b.desde), aMin(b.hasta)]; }));
       var ahoraMin = f === hoy() ? (function () { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); })() : -1;
@@ -427,10 +428,11 @@
         }
       });
       filas.sort(function (a, b) { return a.t - b.t || (a.tipo === "cita" ? -1 : 1); });
-      $("sec").innerHTML = '<div class="cabeza"><h2>Agenda</h2><button class="btn btn-p" id="btnNueva">+ Nueva cita</button><button class="btn btn-g" id="btnEnlace">Enlace de citas</button>' + (conBloqueos ? '<button class="btn btn-g" id="btnBloqVarias">Bloquear horas</button>' : "") + "</div>" +
+      $("sec").innerHTML = '<div class="cabeza"><h2>Agenda</h2><button class="btn btn-p" id="btnNueva">+ Nueva cita</button><button class="btn btn-g" id="btnEnlace">Enlace de citas</button>' + (conExc ? '<button class="btn btn-g" id="btnDisp">Disponibilidad</button>' : "") + (conBloqueos ? '<button class="btn btn-g" id="btnBloqVarias">Bloquear horas</button>' : "") + "</div>" +
         '<div class="ag-nav"><button type="button" class="btn btn-g" id="agAnt" aria-label="Día anterior">‹</button><div class="ag-dia"><b>' + esc(fecha(f)) + "</b>" + (f === hoy() ? "<small>Hoy</small>" : '<button type="button" class="btn-link" id="agHoy">Ir a hoy</button>') + '</div><input type="date" id="agFecha" value="' + esc(f) + '" aria-label="Elegir día"><button type="button" class="btn btn-g" id="agSig" aria-label="Día siguiente">›</button></div>' +
         '<div class="cifras"><div class="cifra"><b>' + citas.length + '</b><span>Citas</span></div><div class="cifra"><b>' + libres + '</b><span>Horas libres</span></div><div class="cifra"><b>' + bloqueos.length + "</b><span>Bloqueos</span></div></div>" +
-        (cerrado ? '<p class="nota centro">' + (rg.length ? "Este día está marcado sin atención (Configuración › días sin atención)." : "Este día no atiendes según tu horario.") + "</p>" : "") +
+        (exc ? '<p class="nota centro horario-especial">Horario especial de este día: ' + esc(exc.tipo === "cerrado" ? "sin atención" : exc.rangos) + (exc.motivo ? " · " + esc(exc.motivo) : "") + '. <button type="button" class="btn-link" id="agNormal">Volver al horario normal</button></p>' : "") +
+        (cerrado && !exc ? '<p class="nota centro">' + (rg.length ? "Este día está marcado sin atención (Configuración › días sin atención)." : "Este día no atiendes según tu horario.") + "</p>" : "") +
         '<div class="agenda" id="agLista">' + (filas.length ? "" : '<div class="vacio">Sin citas para este día.</div>') + "</div>" +
         '<p class="nota centro">Toca «+ Agendar» en una hora libre para guardar la cita de quien llamó' + (conBloqueos ? ", o «Bloquear» para cerrar esa hora" : "") + ". Desliza a los lados para cambiar de día.</p>";
       var lista = $("agLista");
@@ -458,6 +460,12 @@
       $("btnNueva").onclick = function () { modalCita(null, { fecha: f }); };
       $("btnEnlace").onclick = enlaceCitas;
       if ($("btnBloqVarias")) $("btnBloqVarias").onclick = function () { bloquearHoras(f, "", ""); };
+      if ($("btnDisp")) $("btnDisp").onclick = function () { modalDisponibilidad(f); };
+      if ($("agNormal")) $("agNormal").onclick = function () {
+        confirmar("¿Volver al horario normal de este día?", "Sí, volver").then(function (si) {
+          if (si) seguro(pedir("quitarExcepcion", { id: exc.id }).then(function (r) { O.aviso(r.ok ? "Listo: ese día vuelve a su horario normal." : r.mensaje, r.ok ? "ok" : "error"); if (r.ok) ir("agenda"); }));
+        });
+      };
       var x0 = null, y0 = null;
       lista.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
       lista.addEventListener("touchend", function (e) {
@@ -465,6 +473,70 @@
         if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) mover(dx < 0 ? 1 : -1);
       }, { passive: true });
     });
+  }
+  /* ================= 1.6.0 · Disponibilidad de días puntuales ================= */
+  var MESES_D = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  function modalDisponibilidad(f0) {
+    var sel = {}, mes = f0.slice(0, 7), tocado = false, especiales = {}, opcion = "man", h0 = hoy(); sel[f0] = 1;
+    var cuerpo = '<p class="nota">Elige los días y el horario de esos días. Reemplaza al horario normal solo en esas fechas; las citas ya agendadas no se borran.</p>' +
+      '<div class="campo"><span class="et">1. Días</span><div class="cal-disp" id="dCal"></div></div>' +
+      '<div class="campo"><span class="et">2. Horario de esos días</span><div class="chips" id="dOp">' +
+      [["man", "Mañana"], ["tar", "Tarde"], ["tod", "Todo el día"], ["otro", "Otro horario"], ["no", "No atiendo"]].map(function (o) { return '<button type="button" class="chip' + (o[0] === opcion ? " on" : "") + '" data-op="' + o[0] + '">' + o[1] + "</button>"; }).join("") + "</div></div>" +
+      '<div class="fila2" id="dHoras"><div class="campo"><label class="et" for="dMd">Mañana desde</label><input type="time" id="dMd" value="09:00"></div><div class="campo"><label class="et" for="dMh">hasta</label><input type="time" id="dMh" value="13:00"></div></div>' +
+      '<div class="fila2" id="dHoras2"><div class="campo"><label class="et" for="dTd">Tarde desde (opcional)</label><input type="time" id="dTd"></div><div class="campo"><label class="et" for="dTh">hasta</label><input type="time" id="dTh"></div></div>' +
+      '<div class="campo"><label class="et" for="dMotivo">Motivo (solo lo ves tú, opcional)</label><input id="dMotivo" maxlength="120" placeholder="Ej.: atiendo en otra clínica"></div>' +
+      '<div class="campo" id="dLista"></div>';
+    var m = ventana("Disponibilidad", cuerpo, [{ t: "Volver" }, { t: "Guardar disponibilidad", cls: "btn-p", fn: function (cerrar, b, v) {
+      var q = function (i) { return v.querySelector(i); }, dias = Object.keys(sel).sort();
+      if (!dias.length) return O.aviso("Elige al menos un día.", "error");
+      var datos = { fechas: dias, tipo: opcion === "no" ? "cerrado" : "horario", motivo: q("#dMotivo").value.trim() };
+      if (opcion !== "no") {
+        var tr = [], par = function (a, z) { var d = q(a).value, h = q(z).value; if (d || h) tr.push(d + "-" + h); };
+        par("#dMd", "#dMh"); par("#dTd", "#dTh");
+        if (!tr.length || tr.some(function (t) { var p = t.split("-"); return !p[0] || !p[1] || p[1] <= p[0]; })) return O.aviso("Revisa el horario: cada tramo necesita hora de inicio y de fin, y el fin debe ser mayor.", "error");
+        datos.rangos = tr.join(", ");
+      }
+      ocupado(b, true);
+      seguro(pedir("guardarExcepcion", datos).then(function (r) {
+        ocupado(b, false); if (!r.ok) return O.aviso(r.mensaje, "error");
+        tocado = false; cerrar(); O.aviso(r.dias === 1 ? "Disponibilidad guardada para 1 día." : "Disponibilidad guardada para " + r.dias + " días.", "ok"); ir("agenda");
+      }).catch(function (e) { ocupado(b, false); throw e; }));
+    } }], { sucio: function () { return tocado; } });
+    var v = m.v, q = function (i) { return v.querySelector(i); };
+    var pintarCal = function () {
+      var primero = mes + "-01", desfase = O.diaSemana(primero) - 1, hay = 0, celdas = "";
+      for (var i = 0; i < desfase; i++) celdas += "<span></span>";
+      for (var f = primero; f.slice(0, 7) === mes; f = O.sumarDias(f, 1)) {
+        var pasado = f < h0;
+        celdas += '<button type="button" class="dia-d' + (sel[f] ? " sel" : "") + (especiales[f] ? " esp" : "") + '" data-f="' + f + '"' + (pasado ? " disabled" : "") + ' aria-pressed="' + (sel[f] ? "true" : "false") + '">' + Number(f.slice(8)) + "</button>"; hay++;
+      }
+      var y = mes.slice(0, 4), mm = Number(mes.slice(5)) - 1;
+      q("#dCal").innerHTML = '<div class="cal-cab"><button type="button" class="btn btn-g" data-mes="-1" aria-label="Mes anterior">‹</button><b>' + MESES_D[mm] + " " + y + '</b><button type="button" class="btn btn-g" data-mes="1" aria-label="Mes siguiente">›</button></div>' +
+        '<div class="cal-sem">' + ["L", "M", "M", "J", "V", "S", "D"].map(function (d) { return "<span>" + d + "</span>"; }).join("") + '</div><div class="cal-dias">' + celdas + "</div>" +
+        '<small>' + Object.keys(sel).length + (Object.keys(sel).length === 1 ? " día elegido" : " días elegidos") + ". Los días con punto ya tienen un horario especial.</small>";
+    };
+    var pintarLista = function () {
+      var ks = Object.keys(especiales).sort();
+      q("#dLista").innerHTML = ks.length ? '<span class="et">Días con horario especial</span>' + ks.map(function (k) { var e = especiales[k]; return '<div class="exc-fila"><span><b>' + esc(fechaCorta(e.fecha)) + "</b> · " + esc(e.tipo === "cerrado" ? "sin atención" : e.rangos) + (e.motivo ? " · " + esc(e.motivo) : "") + '</span><button type="button" class="btn btn-peq btn-sutil" data-quitar="' + esc(e.id) + '">Quitar</button></div>'; }).join("") : "";
+    };
+    var ajustar = function () {
+      var no = opcion === "no", otro = opcion === "otro";
+      q("#dHoras").classList.toggle("oculto", no); q("#dHoras2").classList.toggle("oculto", no);
+      var pon = function (id, val) { q(id).value = val; };
+      if (opcion === "man") { pon("#dMd", "09:00"); pon("#dMh", "13:00"); pon("#dTd", ""); pon("#dTh", ""); }
+      else if (opcion === "tar") { pon("#dMd", "15:00"); pon("#dMh", "18:00"); pon("#dTd", ""); pon("#dTh", ""); }
+      else if (opcion === "tod") { pon("#dMd", "09:00"); pon("#dMh", "13:00"); pon("#dTd", "15:00"); pon("#dTh", "18:00"); }
+      q("#dOp").querySelectorAll("[data-op]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-op") === opcion); });
+    };
+    v.addEventListener("click", function (e) {
+      var d = e.target.closest("[data-f]"), mm = e.target.closest("[data-mes]"), o = e.target.closest("[data-op]"), x = e.target.closest("[data-quitar]");
+      if (d && !d.disabled) { var k = d.getAttribute("data-f"); if (sel[k]) delete sel[k]; else sel[k] = 1; tocado = true; pintarCal(); }
+      else if (mm) { var p = mes.split("-"), t = new Date(Date.UTC(+p[0], +p[1] - 1 + Number(mm.getAttribute("data-mes")), 1)); mes = t.toISOString().slice(0, 7); pintarCal(); }
+      else if (o) { opcion = o.getAttribute("data-op"); tocado = true; ajustar(); }
+      else if (x) seguro(pedir("quitarExcepcion", { id: x.getAttribute("data-quitar") }).then(function (r) { O.aviso(r.ok ? "Ese día vuelve a su horario normal." : r.mensaje, r.ok ? "ok" : "error"); if (r.ok) { tocado = false; m.cerrar(); ir("agenda"); } }));
+    });
+    pintarCal(); ajustar();
+    seguro(pedir("excepciones", { desde: h0 }).then(function (r) { (r.datos || []).forEach(function (e) { especiales[e.fecha] = e; }); pintarCal(); pintarLista(); }));
   }
   function bloquearHoras(f, desde, hasta) {
     var cuerpo = '<div class="campo"><label class="et" for="bFecha">Día</label><input type="date" id="bFecha" value="' + esc(f) + '"></div>' +

@@ -25,7 +25,7 @@ MEDIR = r"""(raiz) => {
     if (t && parseFloat(cs.fontSize) < 12.95) out.chica.push(e.className + ':' + t.slice(0, 20) + ':' + cs.fontSize);
     if (t && emo.test(t) && !/^[\u2713\u2715]$/.test(t)) out.emoji.push(t.slice(0, 20));
     if (t && cs.textTransform === 'uppercase') out.mayus.push(t.slice(0, 20));
-    if (e.matches('button, select, a, .dte, input:not([type=hidden]):not([type=checkbox])') && !e.closest('.ventana .v-cab')) { const b = e.getBoundingClientRect(); if (b.height < 43.5 || b.width < 43.5) out.toque.push((e.className || e.tagName) + ':' + (e.textContent || '').trim().slice(0, 14) + ':' + Math.round(b.width) + 'x' + Math.round(b.height)); }
+    if (e.matches('button, select, a, .dte, input:not([type=hidden]):not([type=checkbox])') && !e.closest('.ventana .v-cab')) { const b = e.getBoundingClientRect(); const cal = e.classList.contains('dia-d'); /* calendario de 7 columnas: alto 44, ancho menor */ if (b.height < 43.5 || (!cal && b.width < 43.5)) out.toque.push((e.className || e.tagName) + ':' + (e.textContent || '').trim().slice(0, 14) + ':' + Math.round(b.width) + 'x' + Math.round(b.height)); }
   });
   return out;
 }"""
