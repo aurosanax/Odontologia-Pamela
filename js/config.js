@@ -2,7 +2,7 @@
 window.ODONTO_CONFIG = {
   // Pega aquí la dirección /exec de tu Apps Script «ODONTOLOGIA PAMELA» (entre las comillas):
   URL_SCRIPT: "https://script.google.com/macros/s/AKfycby8tKDxZa08_qnrZVG7W54RqodT9922AKZbsIIdSqO-u0Lf76tVZXHt8b--fEn0DR8UtA/exec",
-  VERSION: "1.5.4",
+  VERSION: "1.5.5",
   SCRIPT: "1.4.2", // versión mínima del script que necesita esta pantalla
   // Tienda IASYN: resuelve los enlaces cortos (?c=).
   TIENDA: "https://script.google.com/macros/s/AKfycbyUnx0LfnjCrKE5ZJH-EY4_0lsUz__mHtYXLu8nA_-n249VPKFT8SEH6HFQ3inPbtSfHg/exec",
@@ -59,7 +59,8 @@ window.ODONTO_CONFIG = {
   document.addEventListener("DOMContentLoaded", todos);
 
   /* ---- 1.5.4 · enlace corto ---- */
-  function preguntar(c) { return g.fetch(C.TIENDA + "?accion=enlace&c=" + encodeURIComponent(c) + "&_=" + Date.now()).then(function (s) { return s.json(); }); }
+  /* 1.5.5 · Google Apps Script reserva «c»: a la tienda se le manda «corto». */
+  function preguntar(c) { return g.fetch(C.TIENDA + "?accion=enlace&corto=" + encodeURIComponent(c) + "&_=" + Date.now()).then(function (s) { return s.json(); }); }
   function guardar(K, j) { g.localStorage.setItem(K, JSON.stringify({ x: j.x, n: j.n || "" })); }
   /* Ya abierto: se comprueba en segundo plano por si el consultorio cambió de hoja. */
   function revisarCorto(c, K, actual) {
@@ -86,7 +87,7 @@ window.ODONTO_CONFIG = {
         }
         if (j && j.no_existe) return pintar("Este enlace no existe. Revise la dirección o pida el enlace al consultorio.", false);
         pintar("No pudimos abrir el consultorio. Inténtelo en un momento.", true);
-      }).catch(function () { pintar("Sin conexión. Revise su internet e inténtelo otra vez.", true); });
+      }).catch(function () { pintar("No pudimos abrir el consultorio. Revise su internet e inténtelo otra vez.", true); });
     }
     buscar();
   }
