@@ -1,5 +1,5 @@
 /* ODONTOLOGIA · panel del consultorio e instalador · v1.1.0 */
-:root { --principal:#0077b6; --claro:#00b4d8; --oscuro:#023e8a; --fondo:#f3f7fb; --borde:#dbe7f0; --texto:#1d2b38; --tenue:#64748b; --ok:#15803d; --mal:#b3261e; --ama:#b45309; --radio:14px; }
+:root { --principal:#0077b6; --claro:#00b4d8; --oscuro:#023e8a; --fondo:#f3f7fb; --borde:#dbe7f0; --texto:#1d2b38; --tenue:#64748b; --ok:#15803d; --mal:#b3261e; --ama:#b45309; --radio:14px; --borde-campo:#9fb3c6; }
 * { box-sizing:border-box; }
 body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--fondo); color:var(--texto); -webkit-font-smoothing:antialiased; }
 .oculto { display:none !important; }
@@ -13,9 +13,9 @@ button { font-family:inherit; }
 .btn-ok { background:var(--ok); color:#fff; } .btn-mal { background:#fff; color:var(--mal); border:1px solid #f1c4c0; } .btn-wa { background:#25d366; color:#fff; }
 .btn-peq { padding:7px 11px; font-size:.84rem; border-radius:9px; }
 .btn-ancho { width:100%; }
-input, select, textarea { font:inherit; font-size:16px; width:100%; padding:10px 12px; border:1.5px solid var(--borde); border-radius:10px; background:#fff; color:var(--texto); }
+input, select, textarea { font:inherit; font-size:16px; width:100%; padding:10px 12px; border:1.5px solid var(--borde-campo); border-radius:10px; background:#fff; color:var(--texto); }
 input:focus, select:focus, textarea:focus { outline:none; border-color:var(--principal); box-shadow:0 0 0 3px rgba(0,119,182,.14); }
-textarea { min-height:84px; resize:vertical; }
+textarea { min-height:64px; resize:vertical; }
 input[type=checkbox] { width:20px; height:20px; padding:0; }
 input[type=color] { padding:2px; height:44px; width:60px; }
 label.et { display:block; font-weight:700; font-size:.85rem; margin:0 0 5px; color:#24435f; }
@@ -358,3 +358,12 @@ body.con-menu .chip { padding-top:10px; padding-bottom:10px; }
 .lic-vinc-fila .btn.lic-va::after { content:""; position:absolute; left:0; bottom:0; height:5px; width:var(--pct,0%); background:#f5dc84; transition:width .25s linear; }
 .lic-vinc-msg.mal { color:#c0392b; font-weight:700; }
 @media (max-width:560px) { .lic-vinc-fila input, .lic-vinc-fila .btn { flex:1 1 100%; } }
+
+/* 1.5.6 · mejoras visuales: «Eliminar» discreto, agenda más compacta, campos con borde visible */
+.btn-sutil { background:none; border:0; color:var(--tenue); margin-left:auto; text-decoration:underline; text-underline-offset:3px; }
+.btn-sutil:hover, .btn-sutil:focus-visible { color:var(--mal); }
+.ag-libre { padding:6px 12px; margin-bottom:5px; }
+.ag-libre .hora { font-size:1rem; }
+.ag-libre .quien b { font-size:.88rem; font-weight:600; }
+.ag-libre .acciones .btn-g { color:var(--tenue); }
+body.con-menu .ag-libre .btn-peq { padding-top:8px; padding-bottom:8px; font-size:.8rem; }

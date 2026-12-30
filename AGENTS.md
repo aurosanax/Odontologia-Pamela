@@ -2,6 +2,7 @@
 
 - Trabajo antirregresivo: analizar en modo lectura, simular y probar antes de entregar; informe corto (líneas antes/después).
 - Subir a GitHub solo con autorización del dueño y con TODAS las pruebas en verde: `node --test tests/*.test.js` y `python3 tests/navegador.py`.
+- `tests/navegador.py` se corre con fecha fija para que no dependa del día del mes: `SIM_AHORA=2026-12-07T08:00:00-05:00 python3 tests/navegador.py`.
 - Respaldo antes de cambiar la rama principal (rama `respaldo/...`).
 - La hoja se lee POR NOMBRE de columna (fila 1). Nunca por posición. Títulos y nombres de pestaña fijos. Al actualizar, solo se agregan columnas faltantes al final.
 - El proyecto de Apps Script se llama «ODONTOLOGIA PAMELA»: no se cambia el nombre.

@@ -121,7 +121,7 @@ module.exports = { crear, fmt };
 // ---------- Modo servidor para pruebas de navegador ----------
 if (require.main === module) {
   const http = require('node:http');
-  const sim = crear({});
+  const sim = crear(process.env.SIM_AHORA ? { ahora: process.env.SIM_AHORA } : {});
   const puerto = Number(process.argv[2] || 8790);
   http.createServer((req, res) => {
     const u = new URL(req.url, 'http://x');

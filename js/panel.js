@@ -223,7 +223,7 @@
       var saludo = ahora.getHours() < 12 ? "Buenos días" : ahora.getHours() < 19 ? "Buenas tardes" : "Buenas noches";
       var prox = citas.filter(function (c) { return (c.estado === "Pendiente" || c.estado === "Confirmada") && String(c.hora) >= hh; })[0];
       var avs = (r.avisos || []);
-      $("sec").innerHTML = '<div class="cabeza"><div class="saludo"><h2>' + saludo + ", " + esc(String(S.nombre).split(" ")[0]) + '</h2><small>' + esc(fecha(hoy())) + '</small></div><button class="btn btn-p" id="btnNueva">+ Nueva cita</button><button class="btn btn-g" id="btnEnlace">🔗 Enlace de citas</button><button class="btn btn-g oculto" id="btnApp">Instalar como app</button></div>' +
+      $("sec").innerHTML = '<div class="cabeza"><div class="saludo"><h2>' + saludo + ", " + esc(String(S.nombre).split(" ")[0]) + '</h2><small>' + esc(fecha(hoy())) + '</small></div><button class="btn btn-p" id="btnNueva">+ Nueva cita</button><button class="btn btn-g" id="btnEnlace">Enlace de citas</button><button class="btn btn-g oculto" id="btnApp">Instalar como app</button></div>' +
         (prox ? '<div class="proxima"><small>Próxima cita</small><div class="proxima-fila"><b>' + esc(prox.hora) + '</b><div><strong>' + esc(prox.nombre) + '</strong><span>' + esc(prox.servicio || "") + '</span></div>' + (O.wa(prox.celular) ? '<button type="button" class="btn btn-wa btn-peq" id="btnProxWa"><svg class="ico-p" aria-hidden="true"><use href="#p-wa"/></svg>WhatsApp</button>' : "") + "</div></div>" : "") +
         '<div class="cifras"><div class="cifra"><b>' + (r.hoy || 0) + '</b><span>Citas de hoy</span></div><div class="cifra"><b>' + (r.pendientes || 0) + '</b><span>Por confirmar</span></div><div class="cifra"><b>' + (r.semana || 0) + "</b><span>Próximos 7 días</span></div></div>" +
         (avs.length ? '<div class="tarjeta listo-lista"><h3>Deja tu consultorio listo</h3>' + avs.map(function (a) { return '<div class="check"><b class="no"></b><span>' + esc(a) + "</span></div>"; }).join("") + (dueno() ? '<button type="button" class="btn btn-g btn-peq" id="btnIrConf">Ir a Configuración</button>' : "") + "</div>" : "") +
@@ -391,7 +391,7 @@
   function enlaceCitas() {
     var u = enlaceCitasUrl(), nom = S.conf.consultorio || "nuestro consultorio";
     var msg = "Agende su cita en " + nom + " aquí: " + u;
-    var m = ventana("🔗 Enlace de citas", '<p class="nota">Comparte este enlace: el paciente elige el día y la hora en el calendario.</p><div class="enlace-caja" id="enlaceTexto">' + esc(u) + "</div>",
+    var m = ventana("Enlace de citas", '<p class="nota">Comparte este enlace: el paciente elige el día y la hora en el calendario.</p><div class="enlace-caja" id="enlaceTexto">' + esc(u) + "</div>",
       [{ t: "Copiar", fn: function (cerrar, b) {
         var listo = function () { b.textContent = "✓ Enlace copiado"; b.className = "btn btn-ok"; setTimeout(function () { b.textContent = "Copiar"; b.className = "btn btn-g"; }, 2500); };
         var viejo = function () { var t = document.createElement("textarea"); t.value = u; t.setAttribute("readonly", ""); t.style.position = "absolute"; t.style.left = "-9999px"; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e) {} t.remove(); listo(); };
@@ -427,18 +427,18 @@
         }
       });
       filas.sort(function (a, b) { return a.t - b.t || (a.tipo === "cita" ? -1 : 1); });
-      $("sec").innerHTML = '<div class="cabeza"><h2>Agenda</h2><button class="btn btn-p" id="btnNueva">+ Nueva cita</button><button class="btn btn-g" id="btnEnlace">🔗 Enlace de citas</button>' + (conBloqueos ? '<button class="btn btn-g" id="btnBloqVarias">⛔ Bloquear horas</button>' : "") + "</div>" +
+      $("sec").innerHTML = '<div class="cabeza"><h2>Agenda</h2><button class="btn btn-p" id="btnNueva">+ Nueva cita</button><button class="btn btn-g" id="btnEnlace">Enlace de citas</button>' + (conBloqueos ? '<button class="btn btn-g" id="btnBloqVarias">Bloquear horas</button>' : "") + "</div>" +
         '<div class="ag-nav"><button type="button" class="btn btn-g" id="agAnt" aria-label="Día anterior">‹</button><div class="ag-dia"><b>' + esc(fecha(f)) + "</b>" + (f === hoy() ? "<small>Hoy</small>" : '<button type="button" class="btn-link" id="agHoy">Ir a hoy</button>') + '</div><input type="date" id="agFecha" value="' + esc(f) + '" aria-label="Elegir día"><button type="button" class="btn btn-g" id="agSig" aria-label="Día siguiente">›</button></div>' +
         '<div class="cifras"><div class="cifra"><b>' + citas.length + '</b><span>Citas</span></div><div class="cifra"><b>' + libres + '</b><span>Horas libres</span></div><div class="cifra"><b>' + bloqueos.length + "</b><span>Bloqueos</span></div></div>" +
         (cerrado ? '<p class="nota centro">' + (rg.length ? "Este día está marcado sin atención (Configuración › días sin atención)." : "Este día no atiendes según tu horario.") + "</p>" : "") +
         '<div class="agenda" id="agLista">' + (filas.length ? "" : '<div class="vacio">Sin citas para este día.</div>') + "</div>" +
-        '<p class="nota centro">Toca «+ Agendar» en una hora libre para guardar la cita de quien llamó' + (conBloqueos ? ", o «⛔» para bloquearla" : "") + ". Desliza a los lados para cambiar de día.</p>";
+        '<p class="nota centro">Toca «+ Agendar» en una hora libre para guardar la cita de quien llamó' + (conBloqueos ? ", o «Bloquear» para cerrar esa hora" : "") + ". Desliza a los lados para cambiar de día.</p>";
       var lista = $("agLista");
       filas.forEach(function (r) {
         var d = document.createElement("div");
         if (r.tipo === "cita") { pintarCitas(d, [r.c], false); d.className = "ag-cita"; }
-        else if (r.tipo === "bloq") { d.className = "ag-fila ag-bloq"; d.innerHTML = '<div class="hora">' + esc(r.b.desde) + "<small>hasta " + esc(r.b.hasta) + '</small></div><div class="quien"><b>⛔ Bloqueado</b><span>' + esc(r.b.motivo || "Sin atención") + '</span></div><div class="acciones"><button type="button" class="btn btn-peq btn-g" data-ag="quitar" data-id="' + esc(r.b.id) + '">Quitar bloqueo</button></div>'; }
-        else if (r.tipo === "libre") { d.className = "ag-fila ag-libre"; d.innerHTML = '<div class="hora">' + aHora(r.t) + '</div><div class="quien"><b>Libre</b></div><div class="acciones"><button type="button" class="btn btn-peq btn-p" data-ag="nueva" data-h="' + aHora(r.t) + '">+ Agendar</button>' + (conBloqueos ? '<button type="button" class="btn btn-peq btn-g" data-ag="bloquear" data-h="' + aHora(r.t) + '" aria-label="Bloquear ' + aHora(r.t) + '">⛔</button>' : "") + "</div>"; }
+        else if (r.tipo === "bloq") { d.className = "ag-fila ag-bloq"; d.innerHTML = '<div class="hora">' + esc(r.b.desde) + "<small>hasta " + esc(r.b.hasta) + '</small></div><div class="quien"><b>Bloqueado</b><span>' + esc(r.b.motivo || "Sin atención") + '</span></div><div class="acciones"><button type="button" class="btn btn-peq btn-g" data-ag="quitar" data-id="' + esc(r.b.id) + '">Quitar bloqueo</button></div>'; }
+        else if (r.tipo === "libre") { d.className = "ag-fila ag-libre"; d.innerHTML = '<div class="hora">' + aHora(r.t) + '</div><div class="quien"><b>Libre</b></div><div class="acciones"><button type="button" class="btn btn-peq btn-p" data-ag="nueva" data-h="' + aHora(r.t) + '">+ Agendar</button>' + (conBloqueos ? '<button type="button" class="btn btn-peq btn-g" data-ag="bloquear" data-h="' + aHora(r.t) + '" aria-label="Bloquear ' + aHora(r.t) + '">Bloquear</button>' : "") + "</div>"; }
         else { d.className = "ag-fila ag-paso"; d.innerHTML = '<div class="hora">' + aHora(r.t) + '</div><div class="quien"><span>Hora pasada</span></div>'; }
         lista.appendChild(d);
       });
@@ -470,7 +470,7 @@
     var cuerpo = '<div class="campo"><label class="et" for="bFecha">Día</label><input type="date" id="bFecha" value="' + esc(f) + '"></div>' +
       '<div class="fila2"><div class="campo"><label class="et" for="bDesde">Desde</label><input type="time" id="bDesde" step="300" value="' + esc(desde) + '"></div><div class="campo"><label class="et" for="bHasta">Hasta</label><input type="time" id="bHasta" step="300" value="' + esc(hasta) + '"></div></div>' +
       '<div class="campo"><label class="et" for="bMotivo">Motivo (solo lo ves tú)</label><input id="bMotivo" maxlength="120" placeholder="Reunión, emergencia, almuerzo…"></div><p class="nota">Esas horas no salen libres en la página de citas.</p>';
-    ventana("⛔ Bloquear horas", cuerpo, [{ t: "Volver" }, { t: "Bloquear", cls: "btn-p", fn: function (cerrar, b, v) {
+    ventana("Bloquear horas", cuerpo, [{ t: "Volver" }, { t: "Bloquear", cls: "btn-p", fn: function (cerrar, b, v) {
       var q = function (s) { return v.querySelector(s).value; };
       if (!q("#bFecha") || !q("#bDesde") || !q("#bHasta")) return O.aviso("Elige el día y las horas.", "error");
       if (q("#bHasta") <= q("#bDesde")) return O.aviso("La hora «hasta» debe ser después de «desde».", "error");
@@ -818,10 +818,10 @@
         (def.nota ? '<p class="nota">' + esc(def.nota) + "</p>" : "") +
         (l.length ? '<div class="items" id="items">' + l.map(function (x, i) {
           var f = O.url(x.foto_movil || x.foto), titulo = x[def.principal];
-          var det = p === "Servicios" ? (O.precio(x.precio) ? "Desde " + O.precio(x.precio) + " · " : "") + (x.duracion_min || 30) + " min" : p === "Promociones" ? (x.vence ? "Hasta " + x.vence : "Sin fecha de fin") : p === "Resenas" ? "★★★★★".slice(0, Number(x.estrellas) || 5) : "";
+          var det = p === "Servicios" ? (O.precio(x.precio) ? "Desde " + O.precio(x.precio) : "Precio sin definir") + " · " + (x.duracion_min || 30) + " min" : p === "Promociones" ? (x.vence ? "Hasta " + x.vence : "Sin fecha de fin") : p === "Resenas" ? "★★★★★".slice(0, Number(x.estrellas) || 5) : "";
           return '<div class="item' + (x.activo === "no" ? " inactivo" : "") + '" data-i="' + i + '">' + (def.campos.some(function (c) { return c[2] === "foto"; }) ? (f ? '<img src="' + esc(f) + '" alt="" loading="lazy">' : '<img alt="">') : "") +
             '<div class="cuerpo">' + (x.activo === "no" ? '<span class="marca-oculto">OCULTO EN LA PÁGINA</span>' : "") + "<b>" + esc(titulo) + "</b><p>" + esc(det) + "</p><p>" + esc(String(x.descripcion || x.texto || "").slice(0, 120)) + "</p></div>" +
-            '<div class="pie"><button class="btn btn-peq btn-g" data-a="editar">Editar</button><button class="btn btn-peq btn-g" data-a="ver">' + (x.activo === "no" ? "Mostrar" : "Ocultar") + '</button><button class="btn btn-peq btn-mal" data-a="borrar">Eliminar</button></div></div>';
+            '<div class="pie"><button class="btn btn-peq btn-g" data-a="editar">Editar</button><button class="btn btn-peq btn-g" data-a="ver">' + (x.activo === "no" ? "Mostrar" : "Ocultar") + '</button><button class="btn btn-peq btn-sutil" data-a="borrar">Eliminar</button></div></div>';
         }).join("") + "</div>" : '<div class="vacio">Todavía no hay nada aquí. Toca «' + esc(def.nuevo) + "».</div>");
       $("btnNuevo").onclick = function () { modalItem(p, null); };
       var items = $("items");

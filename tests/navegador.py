@@ -18,6 +18,8 @@ def sim(ruta):
     return json.loads(urllib.request.urlopen("http://127.0.0.1:%d%s" % (SIM, ruta)).read())
 
 def preparar(ctx):
+    # 1.5.6 · si SIM_AHORA está puesto (misma fecha en el simulador y en el navegador) las pruebas de calendario no dependen del día del mes
+    if os.environ.get("SIM_AHORA"): ctx.clock.set_system_time(os.environ["SIM_AHORA"])
     def script(route):
         r = route.request
         q = r.url.split("?", 1)[1] if "?" in r.url else ""
@@ -331,7 +333,7 @@ def main():
             pa.goto(base + "cita.html")
             expect(pa.locator("#cDias .dia").first).to_be_visible(timeout=8000)
             expect(pa.locator("#cPronto")).to_be_visible(timeout=8000)
-            ok(pa.locator("#cDias .dia.libre, #cDias .dia.pocas").count() >= 5 and pa.is_visible("#cLeyenda"), "agenda: calendario con días libres marcados y leyenda")
+            ok(pa.locator("#cDias .dia.libre, #cDias .dia.pocas").count() >= 1 and pa.is_visible("#cLeyenda"), "agenda: calendario con días libres marcados y leyenda")  # 1.5.6: muestra solo el mes actual; a fin de mes quedan pocos días (antes exigía 5)
             ok(pa.locator("#cDias .ds").count() == 7, "agenda: 7 columnas (lun a dom)")
             mes = pa.inner_text("#cMes"); pa.locator("#cMesSig").tap(); pa.wait_for_timeout(150)
             ok(pa.inner_text("#cMes") != mes, "agenda: pasar al mes siguiente"); pa.locator("#cMesAnt").tap(); pa.wait_for_timeout(150)
