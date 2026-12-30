@@ -188,7 +188,7 @@
       var d = r.datos;
       if (S.ultima !== null && d.ultima_creada && d.ultima_creada > S.ultima) {
         var g = $("globoCitas"); if (g) { g.textContent = "nueva"; g.classList.remove("oculto"); }
-        O.aviso("📅 Nueva cita" + (d.ultimas_web && d.ultimas_web.length ? " de " + d.ultimas_web.join(", ") : ""), "ok"); pitido();
+        O.aviso("Nueva cita" + (d.ultimas_web && d.ultimas_web.length ? " de " + d.ultimas_web.join(", ") : ""), "ok"); pitido();
         if (S.sec === "citas" || S.sec === "inicio") ir(S.sec);
       }
       S.ultima = d.ultima_creada || S.ultima;
@@ -228,7 +228,7 @@
         '<div class="cifras"><div class="cifra"><b>' + (r.hoy || 0) + '</b><span>Citas de hoy</span></div><div class="cifra"><b>' + (r.pendientes || 0) + '</b><span>Por confirmar</span></div><div class="cifra"><b>' + (r.semana || 0) + "</b><span>Próximos 7 días</span></div></div>" +
         (avs.length ? '<div class="tarjeta listo-lista"><h3>Deja tu consultorio listo</h3>' + avs.map(function (a) { return '<div class="check"><b class="no"></b><span>' + esc(a) + "</span></div>"; }).join("") + (dueno() ? '<button type="button" class="btn btn-g btn-peq" id="btnIrConf">Ir a Configuración</button>' : "") + "</div>" : "") +
         '<div class="tarjeta"><h3>Hoy</h3>' + (citas.length ? '<div id="listaHoy"></div>' : '<div class="vacio-lindo">Hoy no hay citas. Toca «+ Nueva cita» o comparte tu enlace de citas.</div>') + "</div>" +
-        (manana.length ? '<div class="tarjeta"><h3>🔔 Recordar citas de mañana · ' + esc(fecha(man)) + '</h3><p class="nota">' + (faltan ? (faltan === 1 ? "Falta 1" : "Faltan " + faltan) + " por recordar. Toca «Recordar»: se abre WhatsApp con el mensaje listo y queda anotado." : "✓ Ya recordaste todas las citas de mañana.") + '</p><div id="listaManana"></div></div>' : "");
+        (manana.length ? '<div class="tarjeta"><h3>Recordar citas de mañana · ' + esc(fecha(man)) + '</h3><p class="nota">' + (faltan ? (faltan === 1 ? "Falta 1" : "Faltan " + faltan) + " por recordar. Toca «Recordar»: se abre WhatsApp con el mensaje listo y queda anotado." : "✓ Ya recordaste todas las citas de mañana.") + '</p><div id="listaManana"></div></div>' : "");
       if (prox && $("btnProxWa")) $("btnProxWa").onclick = function () { window.open(O.wa(prox.celular, textoWa("", prox)), "_blank", "noopener"); };
       if ($("btnIrConf")) $("btnIrConf").onclick = function () { ir("config"); };
       if (citas.length) pintarCitas($("listaHoy"), citas, false);
@@ -252,7 +252,7 @@
       if (!r.ok) throw new Error(r.mensaje);
       var l = r.datos || []; if (S.filtro === "pasadas") l.reverse();
       var chips = [["hoy", "Hoy"], ["proximas", "Próximas"], ["pendientes", "Por confirmar"], ["pasadas", "Pasadas"], ["todas", "Todas"]];
-      $("sec").innerHTML = '<div class="cabeza"><h2>Citas</h2><button class="btn btn-g btn-peq" id="btnAct">↻ Actualizar</button>' + (dueno() ? '<button class="btn btn-g btn-peq" id="btnCsv">⬇ Descargar (Excel)</button>' : "") + '<button class="btn btn-p" id="btnNueva">+ Nueva cita</button></div>' +
+      $("sec").innerHTML = '<div class="cabeza"><h2>Citas</h2><button class="btn btn-g btn-peq" id="btnAct">Actualizar</button>' + (dueno() ? '<button class="btn btn-g btn-peq" id="btnCsv">Descargar (Excel)</button>' : "") + '<button class="btn btn-p" id="btnNueva">+ Nueva cita</button></div>' +
         '<div class="filtros">' + chips.map(function (c) { return '<button type="button" class="chip' + (S.filtro === c[0] ? " sel" : "") + '" data-f="' + c[0] + '">' + c[1] + "</button>"; }).join("") +
         '<input type="date" id="fFecha" value="' + esc(S.filtro === "fecha" ? S.fecha : "") + '" aria-label="Ver un día"><input id="cBuscar" class="buscar" placeholder="Buscar paciente o celular…" value="' + esc(S.buscar) + '" aria-label="Buscar"></div><div id="listaCitas"></div>';
       var filtrar = function () {
@@ -284,11 +284,11 @@
       if (c.estado === "Confirmada") a.push(["Atendida", "Atendida", "btn-g"], ["No asistió", "No asistió", "btn-g"]);
       if (c.estado === "Pendiente" || c.estado === "Confirmada") a.push(["cambiar", "Cambiar", "btn-g"], ["cancelar", "Cancelar", "btn-mal"]);
       else a.push(["Pendiente", "Reabrir", "btn-g"]);
-      if (O.wa(c.celular) && (c.estado === "Pendiente" || c.estado === "Confirmada") && c.fecha > hoy()) a.push(["recordar", c.recordado ? "✓ Recordada" : "🔔 Recordar", c.recordado ? "btn-g" : "btn-wa"]);
+      if (O.wa(c.celular) && (c.estado === "Pendiente" || c.estado === "Confirmada") && c.fecha > hoy()) a.push(["recordar", c.recordado ? "✓ Recordada" : "Recordar", c.recordado ? "btn-g" : "btn-wa"]);
       if (O.wa(c.celular)) a.push(["wa", "WhatsApp", "btn-wa"]);
       if (dueno() && (c.estado === "Cancelada" || c.estado === "No asistió")) a.push(["eliminar", "Eliminar", "btn-mal"]);
       html.push('<div class="cita e-' + esc(c.estado.replace(/\s/g, "")) + '" data-i="' + i + '"><div class="hora">' + esc(c.hora) + "<small>" + esc(c.duracion_min || "") + ' min</small></div><div class="quien"><b>' + esc(c.nombre) + "</b><span>" + esc(c.servicio || "Consulta") + " · " + esc(c.celular) + "</span>" +
-        (c.nota ? "<span>📝 " + esc(c.nota) + "</span>" : "") + (c.motivo ? "<span>Motivo: " + esc(c.motivo) + "</span>" : "") +
+        (c.nota ? "<span>Nota: " + esc(c.nota) + "</span>" : "") + (c.motivo ? "<span>Motivo: " + esc(c.motivo) + "</span>" : "") +
         '<span class="estado ' + esc(c.estado) + '">' + esc(c.estado) + "</span> <span class=\"nota\" style=\"display:inline\">· " + esc(c.origen || "") + '</span></div><div class="acciones">' +
         a.map(function (x) { return '<button type="button" class="btn btn-peq ' + x[2] + '" data-a="' + esc(x[0]) + '">' + esc(x[1]) + "</button>"; }).join("") + "</div></div>");
     });
@@ -496,7 +496,7 @@
           else l.push({ clave: f.clave, nombre: f.nombre, celular: f.celular, correo: "", total: 0, atendidas: 0, no_asistio: 0, canceladas: 0, ultima: "", proxima: "", historial: [], ficha: true });
         });
       }
-      $("sec").innerHTML = '<div class="cabeza"><h2>Pacientes</h2>' + (dueno() && l.length ? '<button class="btn btn-g btn-peq" id="btnCsvP">⬇ Descargar (Excel)</button>' : "") + (S.odoOk ? '<button class="btn btn-g btn-peq" id="btnNuevoP">+ Paciente</button>' : "") + '<button class="btn btn-p" id="btnNueva">+ Nueva cita</button></div>' +
+      $("sec").innerHTML = '<div class="cabeza"><h2>Pacientes</h2>' + (dueno() && l.length ? '<button class="btn btn-g btn-peq" id="btnCsvP">Descargar (Excel)</button>' : "") + (S.odoOk ? '<button class="btn btn-g btn-peq" id="btnNuevoP">+ Paciente</button>' : "") + '<button class="btn btn-p" id="btnNueva">+ Nueva cita</button></div>' +
         '<p class="nota">Se arman solos con las citas: el mismo celular es el mismo paciente. Toca uno para ver su historial.</p>' +
         '<div class="filtros"><input id="pBuscar" class="buscar" placeholder="Buscar por nombre o celular…" aria-label="Buscar paciente"><span class="nota" id="pCuenta"></span></div><div id="pLista"></div>';
       var vista = [];
@@ -506,7 +506,7 @@
         $("pCuenta").textContent = vista.length + " de " + l.length;
         $("pLista").innerHTML = vista.length ? vista.map(function (p, i) {
           return '<div class="cita paciente" data-i="' + i + '"><div class="hora">' + esc(p.total) + '<small>cita' + (p.total === 1 ? "" : "s") + '</small></div><div class="quien"><b>' + esc(p.nombre) + "</b><span>" + esc(p.celular) + (p.correo ? " · " + esc(p.correo) : "") + "</span>" +
-            "<span>" + (p.proxima ? "📅 Próxima: " + esc(fecha(p.proxima.slice(0, 10))) + " " + esc(p.proxima.slice(11)) : "Sin cita próxima") + (p.ultima ? " · Última atendida: " + esc(fecha(p.ultima)) : "") + "</span>" +
+            "<span>" + (p.proxima ? "Próxima: " + esc(fecha(p.proxima.slice(0, 10))) + " " + esc(p.proxima.slice(11)) : "Sin cita próxima") + (p.ultima ? " · Última atendida: " + esc(fecha(p.ultima)) : "") + "</span>" +
             (p.no_asistio ? '<span class="estado No asistió">No asistió ' + esc(p.no_asistio) + "</span>" : "") + '</div><div class="acciones"><button type="button" class="btn btn-peq btn-g" data-a="ver">Historial</button>' +
             (S.odoOk ? '<button type="button" class="btn btn-peq btn-g" data-a="odo">' + (dueno() ? "Odontograma" : "Ficha") + "</button>" : "") + (O.wa(p.celular) ? '<button type="button" class="btn btn-peq btn-wa" data-a="wa">WhatsApp</button>' : "") + '<button type="button" class="btn btn-peq btn-p" data-a="cita">+ Cita</button></div></div>';
         }).join("") : '<div class="vacio">' + (l.length ? "Nadie coincide con la búsqueda." : "Todavía no hay pacientes. Aparecen solos cuando se agenda la primera cita.") + "</div>";
@@ -538,7 +538,7 @@
       if (!x) { cuerpo.innerHTML = '<p class="nota">No encontramos citas de este paciente.</p>'; return; }
       cuerpo.innerHTML = '<p class="nota">' + esc(x.celular) + (x.correo ? " · " + esc(x.correo) : "") + " · " + esc(x.total) + (x.total === 1 ? " cita · " : " citas · ") + esc(x.atendidas) + (x.atendidas === 1 ? " atendida" : " atendidas") + (x.no_asistio ? " · " + esc(x.no_asistio) + " no asistió" : "") + "</p>" +
         '<table class="tabla"><thead><tr><th>Día</th><th>Servicio</th><th>Estado</th></tr></thead><tbody>' + x.historial.map(function (c) {
-          return "<tr><td>" + esc(c.fecha) + " " + esc(c.hora) + "</td><td>" + esc(c.servicio || "Consulta") + (c.nota ? "<br><small>📝 " + esc(c.nota) + "</small>" : "") + '</td><td><span class="estado ' + esc(c.estado) + '">' + esc(c.estado) + "</span></td></tr>";
+          return "<tr><td>" + esc(c.fecha) + " " + esc(c.hora) + "</td><td>" + esc(c.servicio || "Consulta") + (c.nota ? "<br><small>Nota: " + esc(c.nota) + "</small>" : "") + '</td><td><span class="estado ' + esc(c.estado) + '">' + esc(c.estado) + "</span></td></tr>";
         }).join("") + "</tbody></table>";
     }));
   }
@@ -840,7 +840,7 @@
     var u = O.url(valorMovil || valor);
     return '<div class="campo" data-foto="' + clave + '"><span class="et">' + esc(etiqueta) + '</span><div class="foto-campo"><div class="vista" style="' + (u ? "background-image:url(&quot;" + esc(u) + "&quot;)" : "") + '">' + (u ? "" : "Sin foto") + "</div>" +
       '<input type="hidden" data-c="' + clave + '" value="' + esc(valor || "") + '"><input type="hidden" data-c="' + clave + '_movil" value="' + esc(valorMovil || "") + '">' +
-      '<label class="btn btn-g btn-peq">📷 Subir foto<input type="file" accept="image/*" hidden></label><button type="button" class="btn btn-mal btn-peq" data-quitar>Quitar</button></div><small>Se comprime sola (WebP) y se crea la versión para celular.</small></div>';
+      '<label class="btn btn-g btn-peq">Subir foto<input type="file" accept="image/*" hidden></label><button type="button" class="btn btn-mal btn-peq" data-quitar>Quitar</button></div><small>Se comprime sola (WebP) y se crea la versión para celular.</small></div>';
   }
   /* Comprime, muestra la vista previa y sube. listo(url, urlMovil) */
   function subirConVista(file, op, nombre, listo) {
@@ -903,7 +903,7 @@
       var fotos = FOTOS_CONFIG.map(function (f) {
         var u = O.url(val[f[0]]);
         return '<div class="campo" data-cf="' + f[0] + '"><span class="et">' + esc(f[1]) + '</span><div class="foto-campo"><div class="vista" style="' + (u ? "background-image:url(&quot;" + esc(u) + "&quot;)" : "") + '">' + (u ? "" : "Sin imagen") + "</div>" +
-          '<label class="btn btn-g btn-peq">📷 Subir<input type="file" accept="image/*" hidden></label><button type="button" class="btn btn-g btn-peq" data-fab>Original</button><button type="button" class="btn btn-mal btn-peq" data-quitar>Quitar</button></div></div>';
+          '<label class="btn btn-g btn-peq">Subir<input type="file" accept="image/*" hidden></label><button type="button" class="btn btn-g btn-peq" data-fab>Original</button><button type="button" class="btn btn-mal btn-peq" data-quitar>Quitar</button></div></div>';
       }).join("");
       var colores = '<div class="colores">' + [["color_principal", "Principal"], ["color_claro", "Claro"], ["color_oscuro", "Oscuro"]].map(function (c) {
         return '<div class="campo"><input type="color" data-k="' + c[0] + '" value="' + esc(/^#[0-9a-f]{6}$/i.test(val[c[0]] || "") ? val[c[0]] : "#0077b6") + '" aria-label="Color ' + c[1] + '"><span>' + c[1] + "</span></div>";

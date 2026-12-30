@@ -18,7 +18,7 @@ input:focus, select:focus, textarea:focus { outline:none; border-color:var(--pri
 textarea { min-height:64px; resize:vertical; }
 input[type=checkbox] { width:20px; height:20px; padding:0; }
 input[type=color] { padding:2px; height:44px; width:60px; }
-label.et { display:block; font-weight:700; font-size:.85rem; margin:0 0 5px; color:#24435f; }
+.et { display:block; font-weight:700; font-size:.85rem; margin:0 0 5px; color:#24435f; }
 .campo { margin-bottom:14px; }
 .campo small, .ayuda { color:var(--tenue); font-size:.8rem; display:block; margin-top:4px; }
 .fila2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
@@ -366,4 +366,34 @@ body.con-menu .chip { padding-top:10px; padding-bottom:10px; }
 .ag-libre .hora { font-size:1rem; }
 .ag-libre .quien b { font-size:.88rem; font-weight:600; }
 .ag-libre .acciones .btn-g { color:var(--tenue); }
-body.con-menu .ag-libre .btn-peq { padding-top:8px; padding-bottom:8px; font-size:.8rem; }
+
+/* 1.5.6 · capa premium (auditoría tests/auditoria_premium.py): toques de 44 px, letra de 13 px o más, sin mayúsculas sostenidas, interruptores de la marca */
+input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=hidden]):not([type=file]), select { min-height:44px; }
+.filtros .buscar { min-height:44px; padding-top:9px; padding-bottom:9px; }
+.horas-chips button { min-height:44px; min-width:56px; padding:8px 12px; font-size:.92rem; }
+.tabla th { text-transform:none; font-size:.85rem; letter-spacing:0; }
+.ag-libre .btn-peq { min-height:44px; padding-left:14px; padding-right:14px; }
+.ag-libre .acciones { gap:8px; }
+input[type=checkbox] { appearance:none; -webkit-appearance:none; width:44px; height:26px; border-radius:13px; background:#c3cfdb; position:relative; cursor:pointer; flex:none; margin:0; padding:0; border:0; transition:background .15s; }
+input[type=checkbox]::before { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); transition:transform .15s; }
+input[type=checkbox]:checked { background:var(--principal); }
+input[type=checkbox]:checked::before { transform:translateX(18px); }
+input[type=checkbox]:focus-visible { outline:3px solid var(--claro); outline-offset:2px; }
+.recordar { gap:12px; min-height:44px; }
+@media (prefers-reduced-motion:reduce) { input[type=checkbox], input[type=checkbox]::before { transition:none; } }
+/* 1.5.6 · ritmo y simetría: mismo espacio entre campos, mismas etiquetas, fotos con botones parejos */
+.fila2, .fila3 { row-gap:14px; margin-bottom:14px; }
+.fila2 > .campo, .fila3 > .campo { margin-bottom:0; }
+span.et { display:block; }
+.horas-chips { gap:8px; }
+@media (max-width:560px) {
+  .foto-campo .vista { flex:1 1 100%; width:auto; height:96px; }
+  .foto-campo > .btn { flex:1 1 0; min-width:0; justify-content:center; text-align:center; }
+}
+.horas-chips { display:grid; grid-template-columns:repeat(auto-fill,minmax(72px,1fr)); }
+.horas-chips button { min-width:0; }
+@media (max-width:560px) {
+  .cabeza:has(#btnNueva) h2 { flex:1 1 100%; }
+  .cabeza:has(#btnNueva) #btnNueva { flex:1 1 100%; }
+  .cabeza:has(#btnNueva) #btnEnlace, .cabeza:has(#btnNueva) #btnBloqVarias { flex:1 1 0; min-width:0; }
+}
