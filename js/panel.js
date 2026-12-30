@@ -57,18 +57,37 @@
   function hoy() { return O.hoyEn(S.conf.zona_horaria); }
   function fecha(f) { return f ? O.fechaLarga(f) : ""; }
 
-  function ventana(titulo, cuerpo, botones) {
+  /* 1.5.6 · «cambios sin guardar»: si la ventana tiene algo escrito o marcado y la cierran con ✕, Esc o «Volver»,
+     pregunta antes. «Guardar» cierra sin preguntar. op.sinAviso = nunca pregunta · op.sucio = función extra (odontograma).
+     Freno: localStorage.odonto_sin_aviso_cambio = "1". */
+  var VENTANAS_SUCIAS = 0;
+  function sinFreno() { try { return localStorage.getItem("odonto_sin_aviso_cambio") !== "1"; } catch (e) { return true; } }
+  window.addEventListener("beforeunload", function (e) { if (VENTANAS_SUCIAS > 0 && sinFreno()) { e.preventDefault(); e.returnValue = ""; } });
+  function ventana(titulo, cuerpo, botones, op) {
+    op = op || {};
     var v = document.createElement("div"); v.className = "velo";
     v.innerHTML = '<div class="ventana" role="dialog" aria-modal="true"><div class="v-cab"><h3>' + esc(titulo) + '</h3><button type="button" aria-label="Cerrar">✕</button></div><div class="v-cuerpo"></div><div class="v-pie"></div></div>';
     var c = v.querySelector(".v-cuerpo"); if (typeof cuerpo === "string") c.innerHTML = cuerpo; else c.appendChild(cuerpo);
-    var cerrar = function () { v.remove(); document.removeEventListener("keydown", tecla); };
-    var tecla = function (e) { if (e.key === "Escape" && v === document.querySelector(".velo:last-of-type")) cerrar(); };
-    v.querySelector(".v-cab button").onclick = cerrar;
+    var tocado = false;
+    var cerrar = function () { if (tocado) { tocado = false; VENTANAS_SUCIAS--; } v.remove(); document.removeEventListener("keydown", tecla); };
+    var sucia = function () { if (op.sinAviso || !sinFreno()) return false; try { return tocado || (op.sucio ? !!op.sucio() : false); } catch (e) { return tocado; } };
+    var marcar = function (e) { if (!op.sinAviso && e.isTrusted && !tocado) { tocado = true; VENTANAS_SUCIAS++; } };
+    c.addEventListener("input", marcar); c.addEventListener("change", marcar);
+    var pedirSalir = function (siSale) {
+      if (!sucia()) return siSale();
+      if (document.querySelector(".velo.aviso-cambios")) return;
+      var q = ventana("Cambios sin guardar", "<p>Escribió o marcó algo que todavía no se guardó. ¿Quiere salir y perderlo?</p>",
+        [{ t: "Seguir editando", cls: "btn-p" }, { t: "Salir sin guardar", cls: "btn-mal", fn: function (x) { x(); siSale(); } }], { sinAviso: true });
+      q.v.classList.add("aviso-cambios");
+    };
+    var tecla = function (e) { if (e.key === "Escape" && v === document.querySelector(".velo:last-of-type")) pedirSalir(cerrar); };
+    v.querySelector(".v-cab button").onclick = function () { pedirSalir(cerrar); };
     var pie = v.querySelector(".v-pie");
     (botones || []).forEach(function (b) {
       var x = document.createElement(b.href ? "a" : "button"); x.className = "btn " + (b.cls || "btn-g"); x.textContent = b.t;
+      var salida = /^(Volver|Cancelar)$/.test(b.t); // solo los botones de salir preguntan; Guardar y los demás no
       if (b.href) { x.href = b.href; x.target = "_blank"; x.rel = "noopener"; x.onclick = function () { cerrar(); }; }
-      else { x.type = "button"; x.onclick = function () { b.fn ? b.fn(cerrar, x, v) : cerrar(); }; }
+      else { x.type = "button"; x.onclick = function () { var ir = function () { b.fn ? b.fn(cerrar, x, v) : cerrar(); }; if (salida) pedirSalir(ir); else ir(); }; }
       pie.appendChild(x);
     });
     if (!(botones || []).length) pie.remove();
@@ -85,7 +104,7 @@
   function pedirTexto(titulo, etiqueta, valor) {
     return new Promise(function (ok) {
       ventana(titulo, '<div class="campo"><label class="et" for="vTexto">' + esc(etiqueta) + '</label><input id="vTexto" maxlength="200" value="' + esc(valor || "") + '"></div>',
-        [{ t: "Volver", fn: function (c) { c(); ok(null); } }, { t: "Aceptar", cls: "btn-p", fn: function (c, b, v) { var t = v.querySelector("#vTexto").value.trim(); c(); ok(t); } }]);
+        [{ t: "Volver", fn: function (c) { c(); ok(null); } }, { t: "Aceptar", cls: "btn-p", fn: function (c, b, v) { var t = v.querySelector("#vTexto").value.trim(); c(); ok(t); } }], { sinAviso: true });
     });
   }
   function ocupado(b, si, texto) { if (!b) return; if (si) { b.dataset.t = b.textContent; b.disabled = true; b.textContent = texto || "Guardando…"; } else { b.disabled = false; b.textContent = b.dataset.t || b.textContent; } }
@@ -680,7 +699,7 @@
         });
       }).catch(function (e) { ocupado(b, false); throw e; }));
     } });
-    var m = ventana("Diente " + n, cuerpo, botones);
+    var m = ventana("Diente " + n, cuerpo, botones, { sucio: function () { if (!editable) return false; var nt = cuerpo.querySelector("#dNota"); return (nt && nt.value.trim()) || ["V", "P", "M", "D", "O", "T"].some(function (c) { return (draft[c] || "sano") !== (est0[c] || "sano"); }); } });
     cuerpo.addEventListener("click", function (e) {
       if (!editable) return;
       var t = e.target.closest("[data-cara],[data-h],[data-t]"), poly = e.target.closest("polygon[data-c],rect[data-c]");

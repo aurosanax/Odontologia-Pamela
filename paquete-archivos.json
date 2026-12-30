@@ -20,6 +20,7 @@
   "fuentes/texto.woff2",
   "fuentes/LICENCIA-fuentes-OFL.txt",
   "js/cita.js",
+  "js/cargando.js",
   "js/comun.js",
   "js/config.js",
   "js/fotos.js",
