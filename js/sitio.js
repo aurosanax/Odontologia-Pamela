@@ -21,6 +21,7 @@
   function ver(el, si) { if (el) el.classList.toggle("oculto", !si); }
 
   function comunes(D) {
+    VER_PRECIOS = /^s[ií]$/i.test(String((D.config || {}).mostrar_precios || "").trim()); // 1.6.1: sin precios salvo que el consultorio lo active
     var c = D.config, waLink = O.wa(c.whatsapp, c.mensaje_whatsapp);
     O.tema(c);
     document.title = ({ servicios: "Servicios · ", cita: "Agendar cita · " }[PAGINA] || "") + (c.consultorio || "Consultorio odontológico") + (c.ciudad ? " | " + c.ciudad.split(",")[0] : "");
@@ -225,16 +226,18 @@
     pedir();
   }
   barraInteligente();
+  var VER_PRECIOS = false; // se llena al cargar los datos (comunes)
+  function verPrecios() { return VER_PRECIOS; } // 1.6.1: sin precios salvo que el consultorio lo active
   function citasEnLinea(c) { return O.hayScript() && String(c.citas_activas || "").toLowerCase() !== "no"; }
 
   function tarjetaServicio(s) {
-    var p = O.precio(s.precio);
+    var p = verPrecios() ? O.precio(s.precio) : "";
     return '<article class="tarjeta">' + foto(s.foto, s.foto_movil, s.nombre) + "<h3>" + esc(s.nombre) + "</h3><p>" + esc(s.descripcion) + "</p>" +
       (PAGINA === "servicios" ? '<div class="datos">' + (p ? "Desde <b>" + p + "</b> · " : "") + esc(s.duracion_min || 30) + " min aprox.</div>" : "") +
       (PAGINA === "servicios" && O.hayScript() ? '<a class="boton b-cita" href="cita.html?s=' + encodeURIComponent(s.id) + '">Agendar</a>' : "") + "</article>";
   }
   function tarjetaPromo(p) {
-    var pr = O.precio(p.precio);
+    var pr = verPrecios() ? O.precio(p.precio) : "";
     return '<article class="tarjeta promo"><span class="cinta">PROMOCIÓN</span>' + foto(p.foto, p.foto_movil, p.titulo) + "<h3>" + esc(p.titulo) + "</h3><p>" + esc(p.descripcion) + "</p>" +
       '<div class="datos">' + (pr ? "<b>" + pr + "</b>" : "") + (p.vence ? (pr ? " · " : "") + "Hasta el " + esc(O.fechaLarga(p.vence).toLowerCase()) : "") + "</div></article>";
   }

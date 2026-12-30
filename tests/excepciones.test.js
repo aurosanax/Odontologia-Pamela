@@ -64,3 +64,25 @@ test('1.6.0 · las citas ya agendadas no se borran y el motivo con fórmula qued
   assert.equal(s.p('excepciones', {}).datos[0].motivo, '=SUMA(1)');
   assert.ok(s.p('bitacora', {}).datos.some(b => b.accion === 'disponibilidad'));
 });
+
+test('1.6.1 · la hoja no se llena de basura: los cambios viejos ya inactivos de días que pasaron se borran solos', () => {
+  const s = instalado();
+  assert.equal(s.p('guardarExcepcion', { fechas: ['2026-12-08'], tipo: 'cerrado' }).ok, true);
+  assert.equal(s.p('guardarExcepcion', { fechas: ['2026-12-08'], tipo: 'horario', rangos: '10:00-12:00' }).ok, true);
+  assert.equal(s.tabla('Excepciones').length, 2, 'el anterior queda inactivo hasta que pase el día');
+  s.avanzar(3 * 24 * 60); // 10 de diciembre (la sesión vence: se entra otra vez)
+  s.token = s.post({ accion: 'login', usuario: 'dueno', clave: 'claveSegura1' }).token;
+  assert.equal(s.p('guardarExcepcion', { fechas: ['2026-12-20'], tipo: 'cerrado' }).ok, true);
+  const t = s.tabla('Excepciones');
+  assert.equal(t.length, 2, 'la fila inactiva del 8 se borró; quedan la activa del 8 y la del 20');
+  assert.ok(t.every(x => /^s[ií]$/i.test(String(x.activo))), 'solo quedan filas activas');
+});
+
+test('1.6.1 · «mostrar precios» arranca apagado, solo acepta sí/no y llega a la página pública', () => {
+  const s = instalado();
+  assert.equal(String(s.get({ accion: 'publico' }).datos.config.mostrar_precios), 'no');
+  assert.equal(s.p('guardarConfig', { datos: { mostrar_precios: 'quizá' } }).ok, true);
+  assert.equal(String(s.get({ accion: 'publico' }).datos.config.mostrar_precios), 'no');
+  assert.equal(s.p('guardarConfig', { datos: { mostrar_precios: 'sí' } }).ok, true);
+  assert.equal(String(s.get({ accion: 'publico' }).datos.config.mostrar_precios), 'sí');
+});

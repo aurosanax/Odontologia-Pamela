@@ -2,7 +2,7 @@
 window.ODONTO_CONFIG = {
   // Pega aquí la dirección /exec de tu Apps Script «ODONTOLOGIA PAMELA» (entre las comillas):
   URL_SCRIPT: "https://script.google.com/macros/s/AKfycby8tKDxZa08_qnrZVG7W54RqodT9922AKZbsIIdSqO-u0Lf76tVZXHt8b--fEn0DR8UtA/exec",
-  VERSION: "1.6.0",
+  VERSION: "1.6.1",
   SCRIPT: "1.4.2", // versión mínima del script que necesita esta pantalla
   // Tienda IASYN: resuelve los enlaces cortos (?c=).
   TIENDA: "https://script.google.com/macros/s/AKfycbyUnx0LfnjCrKE5ZJH-EY4_0lsUz__mHtYXLu8nA_-n249VPKFT8SEH6HFQ3inPbtSfHg/exec",

@@ -16,7 +16,7 @@
  * - Si falta una columna, el script la agrega sola al final (no reordena nada).
  * - Claves con SHA-256 + sal, sesión con vencimiento, roles y bitácora.
  */
-var VERSION = "1.6.0";
+var VERSION = "1.6.1";
 var HOJAS = {
   Configuracion: ["clave", "valor", "descripcion"],
   Servicios: ["id", "nombre", "descripcion", "precio", "duracion_min", "foto", "foto_movil", "orden", "activo", "creado"],
@@ -79,6 +79,7 @@ var CONFIG_INICIAL = [
   ["horario_6", "09:00-13:00", "Sábado"],
   ["horario_7", "", "Domingo"],
   ["citas_activas", "sí", "Recibir citas en línea (sí / no)"],
+  ["mostrar_precios", "no", "Mostrar los precios al público en la página (sí / no)"],
   ["citas_confirmar_solas", "no", "Confirmar solas las citas que llegan por la página (sí / no)"],
   ["cita_minutos", "30", "Duración normal de una cita (minutos)"],
   ["cita_dias_adelante", "30", "Cuántos días adelante se puede agendar"],
@@ -508,6 +509,12 @@ function listarExcepciones(d) {
   var l = filas("Excepciones").filter(function (e) { return sn(e.activo) && (!d.desde || e.fecha >= d.desde) && (!d.hasta || e.fecha <= d.hasta); });
   return { ok: true, datos: l.map(limpiarObj).map(function (e) { e.motivo = sinApostrofe(e.motivo); return e; }) };
 }
+/* 1.6.1: la hoja no se llena de basura: borra filas ya inactivas de días que pasaron (las activas y futuras no se tocan) */
+function limpiarExcepciones() {
+  var hoyF = hoy(), h = tabla("Excepciones").h;
+  filas("Excepciones").filter(function (e) { return !sn(e.activo) && e.fecha && e.fecha < hoyF; }).map(function (e) { return e._fila; })
+    .sort(function (a, b) { return b - a; }).forEach(function (f) { try { h.deleteRow(f); } catch (x) {} });
+}
 function guardarExcepcion(d, u) {
   var fechas = (Array.isArray(d.fechas) ? d.fechas : String(d.fechas || "").split(/[,;\s]+/)).filter(function (f) { return /^\d{4}-\d{2}-\d{2}$/.test(f); });
   var vistas = {}; fechas = fechas.filter(function (f) { if (vistas[f]) return false; vistas[f] = 1; return true; });
@@ -528,6 +535,7 @@ function guardarExcepcion(d, u) {
     antes.forEach(function (e) { if (sn(e.activo) && e.fecha === f) cambiar("Excepciones", e._fila, { activo: "no" }); });
     agregar("Excepciones", { id: codigo("X"), fecha: f, tipo: tipo, rangos: txt, motivo: limpio(d.motivo, 120), activo: "sí", creado: ahora(), usuario: u.usuario });
   });
+  try { limpiarExcepciones(); } catch (x) {}
   bitacora(u.usuario, "disponibilidad", fechas.length + " día(s) · " + (tipo === "cerrado" ? "sin atención" : txt) + " · " + fechas.slice(0, 3).join(", ") + (fechas.length > 3 ? "…" : ""));
   return { ok: true, dias: fechas.length };
 }
@@ -861,6 +869,7 @@ function guardarConfig(d, u) {
     else if (k === "dias_cerrados") v = (String(v || "").match(/\d{4}-\d{2}-\d{2}/g) || []).join(", ");
     else if (/^(cita_|intentos_)/.test(k) && k !== "cita_texto_confirmada") v = String(Math.max(0, Math.round(num(v, 0))));
     else if (k === "citas_activas") v = sn(v) ? "sí" : "no";
+    else if (k === "mostrar_precios") v = /^s[ií]$/i.test(String(v || "").trim()) ? "sí" : "no"; // 1.6.1: apagado salvo «sí»
     else if (k === "citas_confirmar_solas") v = /^s[ií]$/i.test(String(v || "").trim()) ? "sí" : "no"; // 1.4.0: apagado salvo «sí»
     else v = limpio(v, 2000);
     if (v === null) return;

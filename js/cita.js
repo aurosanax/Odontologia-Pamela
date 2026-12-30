@@ -36,7 +36,7 @@
     if (!S.servicio && pedido && D.servicios.some(function (s) { return s.id === pedido; })) S.servicio = pedido;
     if (S.servicio && !D.servicios.some(function (s) { return s.id === S.servicio; })) S.servicio = "";
     $("cServicio").innerHTML = '<option value="">Consulta o valoración general</option>' + D.servicios.map(function (s) {
-      return '<option value="' + esc(s.id) + '"' + (s.id === S.servicio ? " selected" : "") + ">" + esc(s.nombre) + (O.precio(s.precio) ? " · desde " + O.precio(s.precio) : "") + "</option>";
+      return '<option value="' + esc(s.id) + '"' + (s.id === S.servicio ? " selected" : "") + ">" + esc(s.nombre) + (/^s[ií]$/i.test(String(D.config.mostrar_precios || "").trim()) && O.precio(s.precio) ? " · desde " + O.precio(s.precio) : "") + "</option>";
     }).join("");
     if (!S.recordados) { S.recordados = true; recordarDatos(); }
     if (!S.modo && !S.cargando) cargarDisponibilidad();

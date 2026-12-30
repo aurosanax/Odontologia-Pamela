@@ -14,6 +14,9 @@ def ok(cond, texto):
     (PASOS if cond else FALLOS).append(texto)
     print(("  ✓ " if cond else "  ✗ ") + texto)
 
+def N_post(d):
+    return json.loads(urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:%d/?" % SIM, data=json.dumps(d).encode(), method="POST")).read())
+
 def sim(ruta):
     return json.loads(urllib.request.urlopen("http://127.0.0.1:%d%s" % (SIM, ruta)).read())
 
@@ -181,7 +184,10 @@ def main():
             ok("wa.me/593991234567" in pg.get_attribute("#fWa", "href"), "inicio: botón de WhatsApp con el número del panel")
             pg.screenshot(path=CAP + "/pc-inicio-configurado.png", full_page=True)
             pg.goto(base + "servicios.html"); pg.wait_for_timeout(1200)
-            ok("Desde $20" in pg.inner_text("#servicios"), "servicios: precio desde")
+            ok("$" not in pg.inner_text("#servicios"), "servicios: 1.6.1 sin «mostrar precios» no se muestra ningún precio")
+            tk2 = N_post({"accion": "login", "usuario": "dueno", "clave": "claveSegura1"})["token"]; N_post({"accion": "guardarConfig", "token": tk2, "datos": {"mostrar_precios": "sí"}})
+            pg.evaluate("localStorage.clear()"); pg.reload(); pg.wait_for_timeout(1400)
+            ok("Desde $20" in pg.inner_text("#servicios"), "servicios: precio desde (con «mostrar precios» encendido)")
             pg.screenshot(path=CAP + "/pc-servicios.png", full_page=True)
 
             pg.goto(base + "herramientas/generador-paquete.html")
@@ -313,7 +319,7 @@ def main():
             for est in ["vigente", "no_existe"]:
                 c, q = lic_ctx(est); pl = c.new_page(); pl.goto(base + "panel.html"); pl.wait_for_timeout(900)
                 ok(pl.locator("#iasynLicPausa, #iasynLicAviso").count() == 0, "licencia %s: no se ve nada" % est)
-                ok(len(q) == 1 and ("exec=" + urllib.parse.quote(URL_FALSA, safe="")) in q[0] and "version=1.6.0" in q[0], "licencia %s: pregunta a la tienda con SU /exec" % est); c.close()
+                ok(len(q) == 1 and ("exec=" + urllib.parse.quote(URL_FALSA, safe="")) in q[0] and "version=1.6.1" in q[0], "licencia %s: pregunta a la tienda con SU /exec" % est); c.close()
             c, q = lic_ctx("aviso"); pl = c.new_page(); pl.goto(base + "panel.html"); pl.wait_for_timeout(900)
             ok("vence en 3 días" in pl.inner_text("#iasynLicAviso"), "licencia por vencer: aviso en el panel"); pl.goto(base + "index.html"); pl.wait_for_timeout(900)
             ok(pl.locator("#iasynLicAviso").count() == 0, "licencia por vencer: los pacientes no ven el aviso"); c.close()

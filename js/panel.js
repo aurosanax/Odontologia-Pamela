@@ -27,6 +27,7 @@
     ["Contacto y mapa", ["whatsapp", "telefono", "correo", "direccion", "ciudad", "mapa_enlace", "mapa_embed:area"]],
     ["Redes sociales", ["facebook", "instagram", "tiktok", "youtube"]],
     ["Textos de la página", ["aviso_general", "portada_titulo", "portada_resaltado", "portada_texto:area", "nosotros_titulo", "nosotros_texto:area", "confianza:area", "aviso_servicios:area", "mensaje_whatsapp", "cita_texto_confirmada:area", "aviso_legal:area", "privacidad:area"]],
+    ["Precios", ["mostrar_precios:si0"]],
     ["Citas en línea", ["citas_activas:si", "citas_confirmar_solas:si0", "cita_minutos:num", "cita_dias_adelante:num", "cita_anticipacion_horas:num", "dias_cerrados:area"]],
     ["Seguridad del ingreso", ["intentos_max:num", "intentos_minutos:num"]]
   ];
@@ -34,6 +35,7 @@
     whatsapp: "Con código de país, sin + ni espacios. Ej.: 593991234567 (si escribes 0991234567 se corrige solo).",
     mapa_enlace: "Opcional. El mapa sale solo con la dirección y la ciudad. Si quieres el punto exacto: en Google Maps toca tu local > Compartir > Copiar vínculo y pégalo aquí.", mapa_embed: "Opcional (ya no hace falta: el mapa sale solo con la dirección). Si lo pones, se usa este: Google Maps > Compartir > Insertar un mapa > Copiar HTML.",
     confianza: "Una tarjeta por línea: Título | texto.", nosotros_texto: "Un párrafo por línea.", dias_cerrados: "Fechas sin atención, separadas por coma. Ej.: 2026-12-25, 2027-01-01",
+    mostrar_precios: "Apagado (recomendado si tu colegio o tu ética profesional lo piden): la página no muestra ningún precio. Los precios que anotes quedan solo para uso interno.",
     citas_confirmar_solas: "Apagado: las citas de la página llegan «Por confirmar» y tú las confirmas. Encendido: quedan confirmadas al instante.",
     aviso_general: "Franja destacada arriba de la página. Déjalo vacío para no mostrarla.", intentos_max: "Tras estos intentos fallidos seguidos se pide una pausa corta. 0 = sin pausa."
   };
@@ -49,11 +51,39 @@
   function pedir(accion, datos) {
     return O.api(accion, Object.assign({ token: S.token }, datos || {})).then(function (r) {
       if (r && r.sesion === false) { salirLocal(); O.aviso(r.mensaje || "Tu sesión terminó. Ingresa otra vez.", "error"); throw PARAR; }
+      if (r && r.version) { S.verScript = String(r.version); var pie = document.getElementById("verPie"); if (pie) pie.innerHTML = textoVersion(); } // 1.6.1: versión del script de esta hoja
       return r || { ok: false, mensaje: "Sin respuesta del script." };
     }, function (e) { if (e === PARAR) throw e; O.aviso("Sin conexión por ahora. Revisa internet e inténtalo otra vez.", "error"); throw PARAR; });
   }
   function seguro(p) { return p.catch(function (e) { if (e !== PARAR) { console.error(e); O.aviso("Algo falló en la pantalla. Toca Actualizar.", "error"); } }); }
   function dueno() { return S.rol === "Dueño"; }
+  /* 1.6.1 · versión de la pantalla y del script de esta hoja (si el script es más viejo, lo dice con palabras simples) */
+  function cmpVer(a, b) { var x = String(a || "0").split(".").map(Number), y = String(b || "0").split(".").map(Number); for (var i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0) ? -1 : 1; } return 0; }
+  function textoVersion() {
+    var pan = String((window.ODONTO_CONFIG || {}).VERSION || ""), sc = S.verScript || "";
+    if (!sc) return "Versión " + esc(pan);
+    var viejo = cmpVer(sc, pan) < 0 && cmpVer(sc.split(".").slice(0, 2).join("."), pan.split(".").slice(0, 2).join(".")) < 0;
+    return "Pantalla " + esc(pan) + " · Script " + esc(sc) + (viejo ? '<br><b>Hay un script más nuevo.</b> Pégalo en Apps Script para tener todo.' : " · al día");
+  }
+  /* 1.6.1 · actualización automática: cada 5 minutos y al volver a la app mira si hay pantalla nueva.
+     Si no estás escribiendo → «Actualizando…» y se recarga sola (una vez por versión). Si hay una ventana abierta → aviso «Actualizar ahora».
+     Freno: localStorage.odonto_sin_autoactualizar = "1". */
+  function vigilarVersion() {
+    var mia = String((window.ODONTO_CONFIG || {}).VERSION || ""); if (!mia) return;
+    try { if (localStorage.getItem("odonto_sin_autoactualizar") === "1") return; } catch (e) {}
+    fetch("js/config.js?nc=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
+      var m = /VERSION:\s*"([\d.]+)"/.exec(t || ""); if (!m || m[1] === mia) return;
+      var clave = "odonto_recargada_" + m[1], ya = ""; try { ya = sessionStorage.getItem(clave); } catch (e) {}
+      var escribiendo = document.querySelector(".velo") || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "");
+      if (ya) return;
+      var b = document.getElementById("avisoVersion") || document.createElement("div"); b.id = "avisoVersion"; b.className = "nueva-version"; b.setAttribute("role", "status"); document.body.appendChild(b);
+      var ir = function () { try { sessionStorage.setItem(clave, "1"); } catch (e) {} b.textContent = "Actualizando…"; setTimeout(function () { location.reload(); }, 400); };
+      if (!escribiendo) return ir();
+      b.innerHTML = '<span>Hay una versión nueva</span><button type="button" class="btn btn-p btn-peq">Actualizar ahora</button>'; b.querySelector("button").onclick = ir;
+    }).catch(function () {});
+  }
+  setInterval(vigilarVersion, 300000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) vigilarVersion(); });
   function hoy() { return O.hoyEn(S.conf.zona_horaria); }
   function fecha(f) { return f ? O.fechaLarga(f) : ""; }
 
@@ -136,6 +166,7 @@
       ocupado(b, false);
       if (!r || !r.ok) { if (r && r.instalar) mostrar("fInstalar"); return O.aviso((r && r.mensaje) || "No se pudo ingresar.", "error"); }
       $("lClave").value = "";
+      if (r.version) S.verScript = String(r.version);
       S.token = r.token; S.usuario = r.usuario; S.nombre = r.nombre; S.rol = r.rol; S.ultima = null;
       guardarSesion($("lRecordar").checked);
       seguro(pedir("resumen").then(function (x) { entrar(x.datos || {}); }));
@@ -170,7 +201,7 @@
       .map(function (s) { return '<button type="button" data-ir="' + s[0] + '">' + ico(s[0]) + "<span>" + s[1] + "</span></button>"; }).join("") +
       '<a href="index.html" target="_blank" rel="noopener">' + ico("ver") + "<span>Ver página</span></a>" +
       '<button type="button" data-salir="1" class="sal">' + ico("salir") + "<span>Salir</span></button>" +
-      '<p class="nota centro" style="grid-column:1/-1;margin:4px 0 0">Versión ' + esc((window.ODONTO_CONFIG || {}).VERSION || "") + "</p>";
+      '<p class="nota centro" id="verPie" style="grid-column:1/-1;margin:4px 0 0">' + textoVersion() + "</p>";
     S.ultima = res.ultima_creada || "";
     clearInterval(S.reloj); S.reloj = setInterval(vigilar, 60000);
     ir(S.sec);
@@ -890,7 +921,7 @@
         (def.nota ? '<p class="nota">' + esc(def.nota) + "</p>" : "") +
         (l.length ? '<div class="items" id="items">' + l.map(function (x, i) {
           var f = O.url(x.foto_movil || x.foto), titulo = x[def.principal];
-          var det = p === "Servicios" ? (O.precio(x.precio) ? "Desde " + O.precio(x.precio) : "Precio sin definir") + " · " + (x.duracion_min || 30) + " min" : p === "Promociones" ? (x.vence ? "Hasta " + x.vence : "Sin fecha de fin") : p === "Resenas" ? "★★★★★".slice(0, Number(x.estrellas) || 5) : "";
+          var det = p === "Servicios" ? (O.precio(x.precio) ? "Desde " + O.precio(x.precio) + (/^s[ií]$/i.test(String(S.conf.mostrar_precios || "").trim()) ? "" : " (no se muestra al público)") : "") + " · " + (x.duracion_min || 30) + " min" : p === "Promociones" ? (x.vence ? "Hasta " + x.vence : "Sin fecha de fin") : p === "Resenas" ? "★★★★★".slice(0, Number(x.estrellas) || 5) : "";
           return '<div class="item' + (x.activo === "no" ? " inactivo" : "") + '" data-i="' + i + '">' + (def.campos.some(function (c) { return c[2] === "foto"; }) ? (f ? '<img src="' + esc(f) + '" alt="" loading="lazy">' : '<img alt="">') : "") +
             '<div class="cuerpo">' + (x.activo === "no" ? '<span class="marca-oculto">OCULTO EN LA PÁGINA</span>' : "") + "<b>" + esc(titulo) + "</b><p>" + esc(det) + "</p><p>" + esc(String(x.descripcion || x.texto || "").slice(0, 120)) + "</p></div>" +
             '<div class="pie"><button class="btn btn-peq btn-g" data-a="editar">Editar</button><button class="btn btn-peq btn-g" data-a="ver">' + (x.activo === "no" ? "Mostrar" : "Ocultar") + '</button><button class="btn btn-peq btn-sutil" data-a="borrar">Eliminar</button></div></div>';
@@ -963,7 +994,7 @@
       var val = {}, desc = {};
       (r.datos || []).forEach(function (x) { val[x.clave] = String(x.valor || "").replace(/^'/, ""); desc[x.clave] = x.descripcion; });
       Object.assign(S.conf, val);
-      var ETIQ = { citas_confirmar_solas: "Confirmar solas las citas que llegan por la página" }; // 1.4.0: hojas viejas aún sin esta fila
+      var ETIQ = { citas_confirmar_solas: "Confirmar solas las citas que llegan por la página", mostrar_precios: "Mostrar los precios al público en la página" }; // 1.4.0: hojas viejas aún sin esta fila
       var et = function (k) { return desc[k] || ETIQ[k] || k; };
       var campo = function (s) {
         var p = s.split(":"), k = p[0], t = p[1] || "text", v = val[k] || "", id = "k_" + k, ay = AYUDA[k] ? "<small>" + esc(AYUDA[k]) + "</small>" : "";
