@@ -1,5 +1,6 @@
 /**
- * ODONTOLOGIA · Script del consultorio · v1.4.7 (cada cita web guarda la prueba del permiso del paciente: versión de la política y fecha)
+ * ODONTOLOGIA · Script del consultorio · v1.6.1 (disponibilidad por día, precios opcionales, hoja limpia)
+ * v1.4.7 (cada cita web guarda la prueba del permiso del paciente: versión de la política y fecha)
  * v1.4.0 (agenda fácil: disponibilidad de varios días, «Mi cita», confirmar solas, bloquear horas)
  * Proyecto de Apps Script: «ODONTOLOGIA PAMELA» (el nombre del script NO se cambia).
  *
