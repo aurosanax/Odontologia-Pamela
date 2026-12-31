@@ -461,3 +461,22 @@ span.et { display:block; }
   .img-rejilla .img-item { grid-column:span 2; }
   .img-rejilla .img-item:nth-child(n+4) { grid-column:span 3; }
 }
+
+/* 1.6.3 · buscador de pacientes (Inicio, ventana «Buscar paciente» y sugerencias al agendar) */
+.buscador-falso { display:flex; align-items:center; gap:12px; width:100%; min-height:52px; padding:0 16px; margin:0 0 14px; background:#fff; border:1.5px solid var(--borde-campo); border-radius:14px; color:var(--tenue); font:inherit; font-size:1rem; text-align:left; cursor:text; }
+.buscador-falso svg { flex:none; width:20px; height:20px; color:var(--principal); }
+.buscador-falso span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.buscador-falso:hover, .buscador-falso:focus-visible { border-color:var(--principal); outline:none; box-shadow:0 0 0 3px rgba(0,119,182,.14); }
+.pac-lista { display:grid; gap:8px; margin-top:8px; }
+.pac-fila { display:flex; align-items:center; gap:12px; width:100%; min-height:60px; padding:8px 12px; background:#fff; border:1px solid var(--borde); border-radius:14px; font:inherit; text-align:left; cursor:pointer; color:var(--texto); }
+.pac-fila:hover, .pac-fila:focus-visible { border-color:var(--principal); background:#f4faff; outline:none; }
+.pac-ini { flex:none; width:40px; height:40px; border-radius:50%; background:#e3f1fb; color:var(--oscuro); display:flex; align-items:center; justify-content:center; font-weight:800; }
+.pac-txt { display:flex; flex-direction:column; min-width:0; gap:1px; }
+.pac-txt b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pac-txt small { color:var(--tenue); font-size:max(13px,.82rem); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pac-mas { width:100%; justify-content:center; margin-top:4px; }
+.pac-acc { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:8px; }
+.pac-acc .btn { width:100%; justify-content:center; }
+@media (max-width:420px) { .pac-acc { grid-template-columns:minmax(0,1fr); } }
+.pac-sug { margin:-4px 0 14px; padding:10px; background:#f4faff; border:1px solid #cfe6f6; border-radius:14px; display:grid; gap:8px; }
+.pac-sug .pac-fila { min-height:56px; }

@@ -48,7 +48,9 @@
   function leerSesion() { try { return JSON.parse(sessionStorage.getItem(CLAVE) || localStorage.getItem(CLAVE) || "null"); } catch (e) { return null; } }
   function borrarSesion() { try { sessionStorage.removeItem(CLAVE); localStorage.removeItem(CLAVE); } catch (e) {} }
   var PARAR = { parar: true };
+  var SOLO_LEER = /^(pacientes|fichas|ficha|citas|resumen|horas|odontograma|config|excepciones|servicios|lista|usuarios|bitacora|papelera|enlace)/;
   function pedir(accion, datos) {
+    if (!SOLO_LEER.test(String(accion))) S.pacLista = null; // 1.7.0: si algo se guardó, la lista de pacientes del buscador se vuelve a pedir
     return O.api(accion, Object.assign({ token: S.token }, datos || {})).then(function (r) {
       if (r && r.sesion === false) { salirLocal(); O.aviso(r.mensaje || "Tu sesión terminó. Ingresa otra vez.", "error"); throw PARAR; }
       if (r && r.version) { S.verScript = String(r.version); var pie = document.getElementById("verPie"); if (pie) pie.innerHTML = textoVersion(); } // 1.6.1: versión del script de esta hoja
@@ -255,6 +257,7 @@
       var prox = citas.filter(function (c) { return (c.estado === "Pendiente" || c.estado === "Confirmada") && String(c.hora) >= hh; })[0];
       var avs = (r.avisos || []);
       $("sec").innerHTML = '<div class="cabeza"><div class="saludo"><h2>' + saludo + ", " + esc(String(S.nombre).split(" ")[0]) + '</h2><small>' + esc(fecha(hoy())) + '</small></div><button class="btn btn-p" id="btnNueva">+ Nueva cita</button><button class="btn btn-g" id="btnEnlace">Enlace de citas</button><button class="btn btn-g oculto" id="btnApp">Instalar como app</button></div>' +
+        '<button type="button" class="buscador-falso" id="btnBuscarP"><svg class="ico-p" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Buscar paciente</span></button>' +
         (prox ? '<div class="proxima"><small>Próxima cita</small><div class="proxima-fila"><b>' + esc(prox.hora) + '</b><div><strong>' + esc(prox.nombre) + '</strong><span>' + esc(prox.servicio || "") + '</span></div>' + (O.wa(prox.celular) ? '<button type="button" class="btn btn-wa btn-peq" id="btnProxWa"><svg class="ico-p" aria-hidden="true"><use href="#p-wa"/></svg>WhatsApp</button>' : "") + "</div></div>" : "") +
         '<div class="cifras"><div class="cifra"><b>' + (r.hoy || 0) + '</b><span>Citas de hoy</span></div><div class="cifra"><b>' + (r.pendientes || 0) + '</b><span>Por confirmar</span></div><div class="cifra"><b>' + (r.semana || 0) + "</b><span>Próximos 7 días</span></div></div>" +
         (avs.length ? '<div class="tarjeta listo-lista"><h3>Deja tu consultorio listo</h3>' + avs.map(function (a) { return '<div class="check"><b class="no"></b><span>' + esc(a) + "</span></div>"; }).join("") + (dueno() ? '<button type="button" class="btn btn-g btn-peq" id="btnIrConf">Ir a Configuración</button>' : "") + "</div>" : "") +
@@ -265,6 +268,7 @@
       if (citas.length) pintarCitas($("listaHoy"), citas, false);
       if (manana.length) pintarCitas($("listaManana"), manana, false);
       $("btnNueva").onclick = function () { modalCita(null); };
+      if ($("btnBuscarP")) $("btnBuscarP").onclick = function () { buscarPaciente(); };
       $("btnEnlace").onclick = enlaceCitas;
       if (instalarApp) $("btnApp").classList.remove("oculto");
       $("btnApp").onclick = function () { if (instalarApp) { instalarApp.prompt(); instalarApp = null; $("btnApp").classList.add("oculto"); } };
@@ -383,6 +387,9 @@
       (nueva ? '<label class="recordar"><input type="checkbox" id="mConf" checked> Dejarla confirmada</label>' : "");
     var m = ventana(nueva ? "Nueva cita" : "Cambiar cita de " + c.nombre, cuerpo, [{ t: "Volver" }, { t: nueva ? "Guardar cita" : "Guardar cambio", cls: "btn-p", fn: function (cerrar, b) { guardar(false, cerrar, b); } }]);
     var v = m.v, q = function (s) { return v.querySelector(s); };
+    /* 1.7.0 · el correo viaja con SU celular: si cambian el número, el correo del otro paciente no se arrastra */
+    var corr = c.correo || "", celCorr = c.celular || "";
+    if (nueva && window.ODONTO_BUSCAR) sugerirPacientes(v, function (p) { corr = p.correo || ""; celCorr = p.celular || ""; });
     function horas() {
       var caja = q("#mHoras"); if (!q("#mFecha").value) { caja.innerHTML = ""; return; }
       caja.innerHTML = '<span class="nota">Buscando…</span>';
@@ -395,7 +402,7 @@
     q("#mFecha").onchange = horas; q("#mServ").onchange = horas;
     horas();
     function guardar(forzar, cerrar, b) {
-      var d = { id: c.id || "", fecha: q("#mFecha").value, hora: q("#mHora").value, servicio_id: q("#mServ").value, nombre: q("#mNombre").value.trim(), celular: q("#mCel").value.trim(), correo: c.correo || "", nota: q("#mNota").value.trim(), forzar: forzar };
+      var d = { id: c.id || "", fecha: q("#mFecha").value, hora: q("#mHora").value, servicio_id: q("#mServ").value, nombre: q("#mNombre").value.trim(), celular: q("#mCel").value.trim(), correo: (O.soloNum(q("#mCel").value).slice(-9) === O.soloNum(celCorr).slice(-9) ? corr : ""), nota: q("#mNota").value.trim(), forzar: forzar };
       if (nueva) d.estado = q("#mConf").checked ? "Confirmada" : "Pendiente";
       if (!d.fecha || !d.hora) return O.aviso("Elige el día y la hora.", "error");
       if (d.nombre.length < 2) return O.aviso("Escribe el nombre del paciente.", "error");
@@ -586,26 +593,98 @@
   }
 
   /* ================= Pacientes (se arman solos con las citas) ================= */
-  function vPacientes() {
+  /* ================= 1.7.0 · buscador único de pacientes (adaptado del de IASYN 2 / AUROSANAX) ================= */
+  /* Una sola lista (citas + fichas, unidos por celular) para Pacientes, el buscador y las sugerencias de la cita. Se guarda 2 minutos. */
+  function cargarPacientes(fresco) {
+    if (!fresco && S.pacLista && Date.now() - S.pacLista.t < 120000) return Promise.resolve(S.pacLista);
     return Promise.all([pedir("pacientes"), pedir("fichas")]).then(function (res) {
       var r = res[0], rf = res[1]; if (!r.ok) throw new Error(r.mensaje);
-      var l = r.datos || []; S.odoOk = !!rf.ok; // script 1.5.1: fichas y odontograma (con script viejo no se muestran)
-      if (S.odoOk) {
+      var l = r.datos || [], odoOk = !!rf.ok; // script 1.5.1: fichas y odontograma (con script viejo no se muestran)
+      if (odoOk) {
         var cl = function (c) { return O.soloNum(c).slice(-9); }, por = {};
         l.forEach(function (p) { por[cl(p.celular)] = p; });
         (rf.datos || []).forEach(function (f) {
           var p = por[f.clave];
-          if (p) p.ficha = true;
-          else l.push({ clave: f.clave, nombre: f.nombre, celular: f.celular, correo: "", total: 0, atendidas: 0, no_asistio: 0, canceladas: 0, ultima: "", proxima: "", historial: [], ficha: true });
+          if (p) { p.ficha = true; p.cedula = f.cedula || ""; }
+          else l.push({ clave: f.clave, nombre: f.nombre, celular: f.celular, cedula: f.cedula || "", correo: "", total: 0, atendidas: 0, no_asistio: 0, canceladas: 0, ultima: "", proxima: "", historial: [], ficha: true });
         });
       }
+      S.odoOk = odoOk;
+      return (S.pacLista = { t: Date.now(), l: l, odoOk: odoOk });
+    });
+  }
+  function filaPac(p, i) {
+    var sub = [p.celular, p.cedula ? "CI " + p.cedula : ""].filter(Boolean).map(esc).join(" · ");
+    var est = p.proxima ? "Próxima: " + fecha(p.proxima.slice(0, 10)) + " " + p.proxima.slice(11) : p.ultima ? "Última atendida: " + fecha(p.ultima) : "Sin citas todavía";
+    return '<button type="button" class="pac-fila" data-i="' + i + '"><span class="pac-ini" aria-hidden="true">' + esc(String(p.nombre || "?").trim().charAt(0).toUpperCase()) + '</span><span class="pac-txt"><b>' + esc(p.nombre) + "</b><small>" + sub + "</small><small>" + esc(est) + "</small></span></button>";
+  }
+  /* Acciones de un paciente elegido (las mismas de la lista de Pacientes) */
+  function menuPaciente(p) {
+    var m = ventana(p.nombre, '<p class="nota">' + esc(p.celular) + (p.cedula ? " · CI " + esc(p.cedula) : "") + '</p><div class="pac-acc"><button type="button" class="btn btn-g" data-a="ver">Historial de citas</button>' +
+      (S.odoOk ? '<button type="button" class="btn btn-g" data-a="odo">' + (dueno() ? "Odontograma" : "Ficha del paciente") + "</button>" : "") +
+      '<button type="button" class="btn btn-p" data-a="cita">+ Nueva cita</button>' + (O.wa(p.celular) ? '<button type="button" class="btn btn-wa" data-a="wa">WhatsApp</button>' : "") + "</div>", [{ t: "Cerrar" }], { sinAviso: true });
+    m.v.querySelector(".pac-acc").onclick = function (e) {
+      var b = e.target.closest("[data-a]"); if (!b) return; var a = b.getAttribute("data-a");
+      if (a === "wa") return window.open(O.wa(p.celular, "Hola " + p.nombre.split(" ")[0] + ", te escribimos de " + (S.conf.consultorio || "el consultorio") + "."), "_blank", "noopener");
+      m.cerrar();
+      if (a === "odo") return dueno() ? abrirOdo(p) : modalFicha(p, function () { ir("pacientes"); });
+      if (a === "cita") return modalCita(null, { nombre: p.nombre, celular: p.celular, correo: p.correo });
+      historial(p);
+    };
+  }
+  function buscarPaciente(alElegir) {
+    var B = window.ODONTO_BUSCAR, vista = [], tope = 20;
+    var m = ventana("Buscar paciente", '<div class="campo"><label class="et" for="bpQ">Nombre, celular o cédula</label><input id="bpQ" type="search" autocomplete="off" autocapitalize="none" enterkeyhint="search" placeholder="Ej.: maría pérez, 0991234567"></div><div id="bpCuenta" class="nota"></div><div id="bpLista" class="pac-lista"><div class="cargando">Cargando…</div></div>', [{ t: "Cerrar" }], { sinAviso: true });
+    var q = function (x) { return m.v.querySelector(x); }, datos = null;
+    var pintar = function () {
+      if (!datos) return;
+      var t = q("#bpQ").value; vista = B.filtrar(datos.l, t);
+      var ver = vista.slice(0, tope);
+      q("#bpCuenta").textContent = !datos.l.length ? "" : t.trim() ? vista.length + (vista.length === 1 ? " paciente" : " pacientes") : "Recientes";
+      q("#bpLista").innerHTML = ver.length ? ver.map(filaPac).join("") + (vista.length > tope ? '<button type="button" class="btn btn-g pac-mas" id="bpMas">Ver 20 más (' + (vista.length - tope) + ")</button>" : "") :
+        '<div class="vacio">' + (datos.l.length ? "Nadie coincide. Revisa el nombre o prueba con el celular." : "Todavía no hay pacientes. Aparecen solos cuando se agenda la primera cita.") + "</div>";
+    };
+    seguro(cargarPacientes().then(function (d) { datos = d; pintar(); }));
+    q("#bpQ").oninput = function () { tope = 20; pintar(); };
+    q("#bpLista").onclick = function (e) {
+      if (e.target.closest("#bpMas")) { tope += 20; return pintar(); }
+      var f = e.target.closest("[data-i]"); if (!f) return;
+      var p = vista[Number(f.getAttribute("data-i"))]; if (!p) return;
+      m.cerrar(); (alElegir || menuPaciente)(p);
+    };
+    return m;
+  }
+  /* Sugerencias al escribir nombre o celular en una cita: elegir una completa los dos y evita pacientes duplicados por un número mal escrito */
+  function sugerirPacientes(v, alElegir) {
+    var B = window.ODONTO_BUSCAR, nom = v.querySelector("#mNombre"), cel = v.querySelector("#mCel"), caja = document.createElement("div"), vista = [], uso = 0;
+    caja.className = "pac-sug oculto"; caja.id = "mSug"; caja.setAttribute("role", "listbox"); nom.closest(".fila2").insertAdjacentElement("afterend", caja);
+    var mirar = function (campo) {
+      var t = campo.value.trim(); uso++;
+      if (t.length < 2 && O.soloNum(t).length < 3) { caja.classList.add("oculto"); return; }
+      var yo = uso;
+      cargarPacientes().then(function (d) {
+        if (yo !== uso || !document.body.contains(caja)) return;
+        vista = B.filtrar(d.l, t).slice(0, 5);
+        var igual = vista.length === 1 && B.norm(vista[0].nombre) === B.norm(nom.value) && B.cola(vista[0].celular) === B.cola(cel.value);
+        caja.innerHTML = vista.length && !igual ? '<small class="nota">¿Es uno de estos pacientes? Tócalo para usar sus datos.</small>' + vista.map(filaPac).join("") : "";
+        caja.classList.toggle("oculto", !vista.length || igual);
+      }).catch(function () {});
+    };
+    nom.addEventListener("input", function () { mirar(nom); }); cel.addEventListener("input", function () { mirar(cel); });
+    caja.onclick = function (e) {
+      var f = e.target.closest("[data-i]"); if (!f) return; var p = vista[Number(f.getAttribute("data-i"))]; if (!p) return;
+      nom.value = p.nombre; cel.value = p.celular; caja.classList.add("oculto"); alElegir(p);
+    };
+  }
+  function vPacientes() {
+    return cargarPacientes(true).then(function (d) {
+      var l = d.l;
       $("sec").innerHTML = '<div class="cabeza"><h2>Pacientes</h2>' + (dueno() && l.length ? '<button class="btn btn-g btn-peq" id="btnCsvP">Descargar (Excel)</button>' : "") + (S.odoOk ? '<button class="btn btn-g btn-peq" id="btnNuevoP">+ Paciente</button>' : "") + '<button class="btn btn-p" id="btnNueva">+ Nueva cita</button></div>' +
         '<p class="nota">Se arman solos con las citas: el mismo celular es el mismo paciente. Toca uno para ver su historial.</p>' +
-        '<div class="filtros"><input id="pBuscar" class="buscar" placeholder="Buscar por nombre o celular…" aria-label="Buscar paciente"><span class="nota" id="pCuenta"></span></div><div id="pLista"></div>';
+        '<div class="filtros"><input id="pBuscar" class="buscar" placeholder="Buscar por nombre, celular o cédula…" aria-label="Buscar paciente" type="search" autocomplete="off"><span class="nota" id="pCuenta"></span></div><div id="pLista"></div>';
       var vista = [];
       var pintar = function (t) {
-        t = String(t || "").toLowerCase().trim(); var n = O.soloNum(t);
-        vista = l.filter(function (p) { return !t || p.nombre.toLowerCase().indexOf(t) >= 0 || (n.length >= 3 && O.soloNum(p.celular).indexOf(n) >= 0); });
+        vista = window.ODONTO_BUSCAR.filtrar(l, t); // 1.7.0: sin tildes, palabras en cualquier orden, celular o cédula
         $("pCuenta").textContent = vista.length + " de " + l.length;
         $("pLista").innerHTML = vista.length ? vista.map(function (p, i) {
           return '<div class="cita paciente" data-i="' + i + '"><div class="hora">' + esc(p.total) + '<small>cita' + (p.total === 1 ? "" : "s") + '</small></div><div class="quien"><b>' + esc(p.nombre) + "</b><span>" + esc(p.celular) + (p.correo ? " · " + esc(p.correo) : "") + "</span>" +
@@ -728,6 +807,7 @@
   function vOdo() {
     var p = S.pac;
     return Promise.all([pedir("ficha", { celular: p.celular }), pedir("odontograma", { celular: p.celular })]).then(function (x) {
+      if (S.pac !== p || S.sec !== "odo") return; // 1.7.0: si ya se pasó a otro paciente o pantalla, esta respuesta tarde no se pinta encima
       if (!x[0].ok || !x[1].ok) {
         var m = x[0].mensaje || x[1].mensaje || "";
         $("sec").innerHTML = '<div class="cabeza"><h2>Odontograma</h2></div><div class="vacio">' + esc(/no reconocida/i.test(m) ? "Esta hoja necesita una actualización para usar el odontograma (script 1.5.1)." : m) + '</div><p class="centro"><button class="btn btn-g odo-b" id="oVolver">Volver a pacientes</button></p>';
@@ -738,7 +818,7 @@
         return modalFicha(p, function () { ir("odo"); }, function () { ir("pacientes"); });
       }
       var a = edad(x[0].datos.nacimiento);
-      S.odo = { ficha: x[0].datos, filas: ordenarOdo(x[1].datos.filas || []), tipo: a !== null && a < 12 ? "nino" : "adulto", lado: "d", hoy: x[1].datos.hoy, ver: x[1].datos.hoy };
+      S.odo = null; S.odo = { ficha: x[0].datos, filas: ordenarOdo(x[1].datos.filas || []), tipo: a !== null && a < 12 ? "nino" : "adulto", lado: "d", hoy: x[1].datos.hoy, ver: x[1].datos.hoy };
       pintarOdo();
     });
   }
