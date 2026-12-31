@@ -425,3 +425,39 @@ span.et { display:block; }
   .ag-nav input[type=date] { position:relative; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%231c3d5a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M16 3v4M8 3v4M3 10h18'/%3E%3C/svg%3E") center / 22px no-repeat; }
   .ag-nav input[type=date]::-webkit-calendar-picker-indicator { position:absolute; inset:0; width:100%; height:100%; margin:0; padding:0; opacity:0; cursor:pointer; }
 }
+
+/* 1.6.2 · Configuración premium: tarjetas con ancho cómodo, imágenes en rejilla pareja, horario alineado, interruptores con su ayuda */
+.tarjeta.cfg { max-width:880px; padding:20px 22px; margin-left:0; margin-right:0; }
+.tarjeta.cfg h3 { margin:0 0 16px; padding-bottom:12px; border-bottom:1px solid var(--borde); font-size:1.08rem; font-weight:700; }
+.tarjeta.cfg > .nota { margin:-4px 0 16px; line-height:1.45; }
+.tarjeta.cfg .campo { margin-bottom:18px; }
+.tarjeta.cfg .campo:last-child { margin-bottom:0; }
+.tarjeta.cfg .campo > .et, .tarjeta.cfg .campo > label.et { display:block; margin-bottom:6px; font-weight:700; }
+.tarjeta.cfg .campo > small { margin-top:6px; line-height:1.45; }
+.tarjeta.cfg input[inputmode=numeric] { max-width:200px; }
+.campo-sw { padding:2px 0 0; }
+.campo-sw .recordar { margin:0; font-weight:700; }
+.campo-sw > small { padding-left:56px; }
+.img-rejilla { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px; }
+.img-item { border:1px solid var(--borde); border-radius:14px; padding:14px; margin:0 !important; background:#fbfdff; }
+.img-item .foto-campo { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.img-item .foto-campo .vista { grid-column:1 / -1; width:100%; height:110px; border:1px dashed var(--borde); background-color:#fff; }
+.img-item .foto-campo .btn { width:100%; min-width:0; justify-content:center; text-align:center; padding-left:6px; padding-right:6px; margin:0; }
+@media (max-width:560px) { .img-item .foto-campo .vista { flex:none; height:110px; } .img-item .foto-campo > .btn { flex:none; } }
+.horario-cab, .dia-horario { grid-template-columns:150px minmax(0,1fr) minmax(0,1fr); }
+.horario-cab { display:grid; gap:12px; padding:0 0 6px; color:var(--tenue); font-size:.85rem; font-weight:700; }
+.dia-horario { gap:12px; padding:10px 0; }
+.dia-horario .rango { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:8px; align-items:center; }
+.dia-horario .rango input[type=time] { text-align:center; padding-left:6px; padding-right:6px; }
+.dia-horario label { gap:12px; }
+@media (max-width:720px) { .horario-cab { display:none; } .dia-horario { grid-template-columns:minmax(0,1fr); gap:8px; } .dia-horario .rango::before { content:attr(data-p); grid-column:1 / -1; color:var(--tenue); font-size:.85rem; font-weight:700; } }
+.colores { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.colores .campo { margin:0 !important; border:1px solid var(--borde); border-radius:12px; padding:10px 12px; display:flex; align-items:center; gap:10px; }
+.lic-datos { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+@media (max-width:560px) { .lic-datos, .colores { grid-template-columns:minmax(0,1fr); } }
+.tarjeta.cfg .lic-acc { margin-top:16px; }
+@media (min-width:760px) {
+  .img-rejilla { grid-template-columns:repeat(6,minmax(0,1fr)); }
+  .img-rejilla .img-item { grid-column:span 2; }
+  .img-rejilla .img-item:nth-child(n+4) { grid-column:span 3; }
+}

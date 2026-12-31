@@ -34,7 +34,7 @@
   var AYUDA = {
     whatsapp: "Con código de país, sin + ni espacios. Ej.: 593991234567 (si escribes 0991234567 se corrige solo).",
     mapa_enlace: "Opcional. El mapa sale solo con la dirección y la ciudad. Si quieres el punto exacto: en Google Maps toca tu local > Compartir > Copiar vínculo y pégalo aquí.", mapa_embed: "Opcional (ya no hace falta: el mapa sale solo con la dirección). Si lo pones, se usa este: Google Maps > Compartir > Insertar un mapa > Copiar HTML.",
-    confianza: "Una tarjeta por línea: Título | texto.", nosotros_texto: "Un párrafo por línea.", dias_cerrados: "Fechas sin atención, separadas por coma. Ej.: 2026-12-25, 2027-01-01",
+    confianza: "Una tarjeta por línea: Título | texto.", nosotros_texto: "Un párrafo por línea.", dias_cerrados: "Escribe las fechas separadas por coma, así: 2026-12-25, 2027-01-01. Para un día suelto es más fácil usar «Disponibilidad» en la Agenda.",
     mostrar_precios: "Apagado (recomendado si tu colegio o tu ética profesional lo piden): la página no muestra ningún precio. Los precios que anotes quedan solo para uso interno.",
     citas_confirmar_solas: "Apagado: las citas de la página llegan «Por confirmar» y tú las confirmas. Encendido: quedan confirmadas al instante.",
     aviso_general: "Franja destacada arriba de la página. Déjalo vacío para no mostrarla.", intentos_max: "Tras estos intentos fallidos seguidos se pide una pausa corta. 0 = sin pausa."
@@ -839,7 +839,7 @@
     var wa = d.whatsapp && O.wa ? O.wa(d.whatsapp, "Hola IASYN. Quiero renovar mi licencia de Odontología" + (d.codigo ? " (" + d.codigo + ")" : "") + ".") : "";
     var avisaRenovar = d.estado === "aviso" || d.estado === "gracia" || d.estado === "cerrada";
     caja.innerHTML = '<div class="lic-cab"><span class="lic-pill lic-' + e[1] + '">' + esc(e[0]) + "</span>" + (etiqueta ? '<span class="lic-etq">' + etiqueta + "</span>" : "") + "</div>" +
-      "<p>" + esc(d.mensaje && !simulada ? d.mensaje : e[2]) + "</p>" +
+      (/sin vencimiento/i.test(String(d.mensaje || "")) && /sin vencimiento/i.test(String(d.vence || "")) ? "" : "<p>" + esc(d.mensaje && !simulada ? d.mensaje : e[2]) + "</p>") +
       (venc || d.codigo ? '<dl class="lic-datos">' + (venc ? "<div><dt>Vencimiento</dt><dd>" + venc.replace(/^Vence el /, "") + "</dd></div>" : "") + (d.codigo ? "<div><dt>Código</dt><dd>" + esc(d.codigo) + "</dd></div>" : "") + "</dl>" : "") +
       '<div class="lic-acc">' + (avisaRenovar && wa ? '<a class="btn btn-wa odo-b" href="' + esc(wa) + '" target="_blank" rel="noopener">Renovar por WhatsApp</a>' : "") +
       (simulada ? "" : '<button type="button" class="btn btn-g odo-b" id="licOtra">Actualizar</button>') + "</div>";
@@ -995,17 +995,18 @@
       (r.datos || []).forEach(function (x) { val[x.clave] = String(x.valor || "").replace(/^'/, ""); desc[x.clave] = x.descripcion; });
       Object.assign(S.conf, val);
       var ETIQ = { citas_confirmar_solas: "Confirmar solas las citas que llegan por la página", mostrar_precios: "Mostrar los precios al público en la página" }; // 1.4.0: hojas viejas aún sin esta fila
-      var et = function (k) { return desc[k] || ETIQ[k] || k; };
+      var ETIQ_FIJA = { dias_cerrados: "Días sin atención (feriados, vacaciones)" }; // 1.6.2: la descripción vieja traía fechas de ejemplo pegadas y parecían ya puestas
+      var et = function (k) { return ETIQ_FIJA[k] || desc[k] || ETIQ[k] || k; };
       var campo = function (s) {
         var p = s.split(":"), k = p[0], t = p[1] || "text", v = val[k] || "", id = "k_" + k, ay = AYUDA[k] ? "<small>" + esc(AYUDA[k]) + "</small>" : "";
-        if (t === "si0") return '<label class="recordar"><input type="checkbox" data-k="' + k + '"' + (/^s[ií]$/i.test(String(v).trim()) ? " checked" : "") + "> " + esc(et(k)) + "</label>" + ay; // 1.4.0: apagado salvo «sí»
-        if (t === "si") return '<label class="recordar"><input type="checkbox" data-k="' + k + '"' + (String(v).toLowerCase() === "no" ? "" : " checked") + "> " + esc(et(k)) + "</label>";
+        if (t === "si0") return '<div class="campo campo-sw"><label class="recordar"><input type="checkbox" data-k="' + k + '"' + (/^s[ií]$/i.test(String(v).trim()) ? " checked" : "") + "> " + esc(et(k)) + "</label>" + ay + "</div>"; // 1.4.0: apagado salvo «sí»
+        if (t === "si") return '<div class="campo campo-sw"><label class="recordar"><input type="checkbox" data-k="' + k + '"' + (String(v).toLowerCase() === "no" ? "" : " checked") + "> " + esc(et(k)) + "</label>" + ay + "</div>";
         if (t === "area") return '<div class="campo"><label class="et" for="' + id + '">' + esc(et(k)) + '</label><textarea id="' + id + '" data-k="' + k + '">' + esc(v) + "</textarea>" + ay + "</div>";
         return '<div class="campo"><label class="et" for="' + id + '">' + esc(et(k)) + '</label><input id="' + id + '" data-k="' + k + '" ' + (t === "num" ? 'inputmode="numeric"' : "") + ' value="' + esc(v) + '">' + ay + "</div>";
       };
       var fotos = FOTOS_CONFIG.map(function (f) {
         var u = O.url(val[f[0]]);
-        return '<div class="campo" data-cf="' + f[0] + '"><span class="et">' + esc(f[1]) + '</span><div class="foto-campo"><div class="vista" style="' + (u ? "background-image:url(&quot;" + esc(u) + "&quot;)" : "") + '">' + (u ? "" : "Sin imagen") + "</div>" +
+        return '<div class="campo img-item" data-cf="' + f[0] + '"><span class="et">' + esc(f[1]) + '</span><div class="foto-campo"><div class="vista" style="' + (u ? "background-image:url(&quot;" + esc(u) + "&quot;)" : "") + '">' + (u ? "" : "Sin imagen") + "</div>" +
           '<label class="btn btn-g btn-peq">Subir<input type="file" accept="image/*" hidden></label><button type="button" class="btn btn-g btn-peq" data-fab>Original</button><button type="button" class="btn btn-mal btn-peq" data-quitar>Quitar</button></div></div>';
       }).join("");
       var colores = '<div class="colores">' + [["color_principal", "Principal"], ["color_claro", "Claro"], ["color_oscuro", "Oscuro"]].map(function (c) {
@@ -1014,16 +1015,16 @@
       var horario = O.DIAS.slice(1).map(function (dn, i) {
         var r2 = O.rangos(val["horario_" + (i + 1)]), a = r2[0] || ["", ""], b = r2[1] || ["", ""];
         return '<div class="dia-horario" data-d="' + (i + 1) + '"><label><input type="checkbox" data-atiende' + (r2.length ? " checked" : "") + "> " + dn + "</label>" +
-          '<div class="rango"><input type="time" value="' + esc(a[0]) + '" aria-label="' + dn + ' desde"> – <input type="time" value="' + esc(a[1]) + '" aria-label="' + dn + ' hasta"></div>' +
-          '<div class="rango"><input type="time" value="' + esc(b[0]) + '" aria-label="' + dn + ' tarde desde"> – <input type="time" value="' + esc(b[1]) + '" aria-label="' + dn + ' tarde hasta"></div></div>';
+          '<div class="rango" data-p="Mañana"><input type="time" value="' + esc(a[0]) + '" aria-label="' + dn + ' desde"> – <input type="time" value="' + esc(a[1]) + '" aria-label="' + dn + ' hasta"></div>' +
+          '<div class="rango" data-p="Tarde (opcional)"><input type="time" value="' + esc(b[0]) + '" aria-label="' + dn + ' tarde desde"> – <input type="time" value="' + esc(b[1]) + '" aria-label="' + dn + ' tarde hasta"></div></div>';
       }).join("");
       $("sec").innerHTML = '<div class="cabeza"><h2>Configuración</h2></div><p class="nota">Todo lo que cambies aquí se ve en la página del consultorio. No hace falta tocar el código.</p>' +
-        '<div class="tarjeta"><h3>Licencia</h3><div id="licCuerpo"></div></div>' +
-        '<div class="tarjeta"><h3>Imágenes</h3><p class="nota">Se comprimen solas antes de subir y se guardan en la carpeta «ODONTOLOGIA · Fotos» de tu Drive. Se guardan al instante.</p>' + fotos + "</div>" +
-        '<div class="tarjeta"><h3>Colores</h3>' + colores + "</div>" +
-        GRUPOS.slice(0, 4).map(function (g) { return '<div class="tarjeta"><h3>' + esc(g[0]) + "</h3>" + g[1].map(campo).join("") + "</div>"; }).join("") +
-        '<div class="tarjeta"><h3>Horario de atención</h3><p class="nota">Marca los días que atiendes. La tarde es opcional.</p>' + horario + "</div>" +
-        GRUPOS.slice(4).map(function (g) { return '<div class="tarjeta"><h3>' + esc(g[0]) + "</h3>" + g[1].map(campo).join("") + "</div>"; }).join("") +
+        '<div class="tarjeta cfg"><h3>Licencia</h3><div id="licCuerpo"></div></div>' +
+        '<div class="tarjeta cfg"><h3>Imágenes</h3><p class="nota">Se comprimen solas antes de subir y se guardan en la carpeta «ODONTOLOGIA · Fotos» de tu Drive. Se guardan al instante.</p><div class="img-rejilla">' + fotos + "</div></div>" +
+        '<div class="tarjeta cfg"><h3>Colores</h3>' + colores + "</div>" +
+        GRUPOS.slice(0, 4).map(function (g) { return '<div class="tarjeta cfg"><h3>' + esc(g[0]) + "</h3>" + g[1].map(campo).join("") + "</div>"; }).join("") +
+        '<div class="tarjeta cfg"><h3>Horario de atención</h3><p class="nota">Marca los días que atiendes. La tarde es opcional.</p><div class="horario-cab" aria-hidden="true"><span></span><span>Mañana</span><span>Tarde</span></div>' + horario + "</div>" +
+        GRUPOS.slice(4).map(function (g) { return '<div class="tarjeta cfg"><h3>' + esc(g[0]) + "</h3>" + g[1].map(campo).join("") + "</div>"; }).join("") +
         '<div class="barra-guardar"><span class="nota" id="sinGuardar"></span><button class="btn btn-p" id="btnGuardarConf">Guardar cambios</button></div>';
       var sec = $("sec");
       var leer = function () {
