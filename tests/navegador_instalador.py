@@ -13,9 +13,15 @@ def tienda(route):
     d = json.loads(route.request.post_data or "{}")
     body = {"ok": True, "producto_tipo": "odontologia", "producto": "Odontología (consultorio)", "cliente": "Cliente Prueba", "vence": "2027-12-06", "color": "verde", "estado": "vigente"} if d.get("accion") == "validarLicencia" else {"ok": True}
     route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
-def abrir(c, copia=False):
+def abrir(c, copia=False, activado=False):
     pg = c.new_page(); errs = []; vigilar(pg, errs)
     c.route(TIENDA + "*", tienda)
+    if not copia:  # 1.6.7: ya hay clientes activados
+        def cfg2(r):
+            s = open(os.path.join(RAIZ, "js/config.js"), encoding="utf8").read()
+            lin = '"ocupado.iasyndigital.fyi": "https://script.google.com/macros/s/AKfycbOTRO_cliente_1234567890abc/exec", "ocupado2.iasyndigital.fyi": "https://script.google.com/macros/s/AKfycbOTRO_cliente2_1234567890abc/exec", "ocupado.com": "ocupado.iasyndigital.fyi",' + (('"midental.iasyndigital.fyi": "%s",' % URL_FALSA) if activado else "")
+            r.fulfill(status=200, content_type="application/javascript", body=s.replace("/* INICIO CLINICAS */", "/* INICIO CLINICAS */" + lin, 1))
+        c.route("**/js/config.js*", cfg2)
     if copia:  # copia de un solo consultorio: listas vacías
         def cfg(r):
             s = open(os.path.join(RAIZ, "js/config.js"), encoding="utf8").read()
@@ -49,6 +55,11 @@ def main():
                     llenar(pg, "Odontología Perez", "odontologia"); ok(pg.is_disabled("#btnInstalar") and "reservado" in pg.inner_text("#mCodigo"), nombre + ": nombre reservado bloquea el botón")
                     llenar(pg, "Odontología Perez", "perezprueba", "perez.github.io"); ok(pg.is_disabled("#btnInstalar") and "dominio válido" in pg.inner_text("#mDominio"), nombre + ": dominio github.io rechazado")
                     llenar(pg, "Odontología Perez", "perezprueba", "otro.iasyndigital.fyi"); ok(pg.is_disabled("#btnInstalar"), nombre + ": dominio de IASYN escrito como propio rechazado")
+                    llenar(pg, "Odontología Perez", "ocupado"); ok(pg.is_disabled("#btnInstalar") and "otro consultorio" in pg.inner_text("#mCodigo") and "ocupado3" in pg.inner_text("#mCodigo"), nombre + ": dirección de otro cliente rechazada y propone una libre (%s)" % pg.inner_text("#mCodigo"))
+                    sin_desborde(pg, nombre + " aviso de ocupada")
+                    pg.screenshot(path="/tmp/odonto-capturas/Ocupado-1.6.7-%s.png" % nombre, full_page=True)
+                    llenar(pg, "Odontología Perez", "perezprueba", "www.ocupado.com"); ok(pg.is_disabled("#btnInstalar") and "otro consultorio" in pg.inner_text("#mDominio"), nombre + ": dominio propio de otro cliente rechazado")
+                    llenar(pg, "Odontología Perez", "Dr-Pérez", ""); ok(pg.input_value("#iCodigo") == "dr-perez" and "dr-perez.iasyndigital.fyi" in pg.inner_text("#mCodigo"), nombre + ": acepta guion y quita tildes")
                     llenar(pg, "Odontología Perez", "perezprueba", ""); ok(not pg.is_disabled("#btnInstalar") and "perezprueba.iasyndigital.fyi" in pg.inner_text("#mCodigo"), nombre + ": nombre válido muestra su sitio")
                     llenar(pg, "Odontología Perez", "perezprueba", "https://www.OdontologiaPerez.com/"); ok("odontologiaperez.com" in pg.inner_text("#mDominio"), nombre + ": dominio propio limpio (sin https, www ni barras)")
                 else:
@@ -69,6 +80,19 @@ def main():
                     ok(pg.is_hidden("#activar"), nombre + ": la copia no pide activar nada")
                 sin_desborde(pg, nombre + " listo")
                 pg.screenshot(path="/tmp/odonto-capturas/Instalador-1.6.6-%s.png" % nombre, full_page=True)
+                if not copia:  # ya instalado: sin activar = datos y NINGÚN enlace; activado = los suyos
+                    for act in (False, True):
+                        c2 = nav.new_context(viewport={"width": w, "height": h}, service_workers="block"); preparar(c2); pz = None
+                        def cfgz(r, _q=None, act=act):
+                            s = open(os.path.join(RAIZ, "js/config.js"), encoding="utf8").read()
+                            lin = '"odontologiaperez.iasyndigital.fyi": "https://script.google.com/macros/s/AKfycbOTRO_cliente_1234567890abc/exec",' + (('"midental.iasyndigital.fyi": "%s",' % URL_FALSA) if act else "")
+                            r.fulfill(status=200, content_type="application/javascript", body=s.replace("/* INICIO CLINICAS */", "/* INICIO CLINICAS */" + lin, 1))
+                        c2.route("**/js/config.js*", cfgz); c2.route(TIENDA + "*", tienda); pz = c2.new_page()
+                        pz.goto("http://127.0.0.1:%d/instalar.html" % WEB); pz.fill("#iUrl", URL_FALSA); expect(pz.locator("#yaInstalado")).to_be_visible(timeout=8000)
+                        hs = [a.get_attribute("href") for a in pz.locator("#yaInstalado a").all()]; tx = pz.inner_text("#yaInstalado")
+                        if act: ok(len(hs) == 4 and all(x.startswith("https://midental.iasyndigital.fyi/") for x in hs), nombre + ": ya instalado y activado → solo sus enlaces")
+                        else: ok(not hs and "no está activada" in tx and "odontologiaperez2.iasyndigital.fyi" in tx, nombre + ": ya instalado sin activar → ningún enlace ajeno, dirección libre propuesta")
+                        sin_desborde(pz, nombre + " ya instalado"); c2.close()
                 ok(not [e for e in errs if "qrserver" not in e and "ERR_TUNNEL" not in e], nombre + ": sin errores de consola %s" % [e for e in errs if "qrserver" not in e and "ERR_TUNNEL" not in e][:2])
                 c.close()
             nav.close()

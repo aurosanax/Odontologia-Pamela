@@ -195,3 +195,26 @@ test('1.6.5 · copia de un solo consultorio (generador): sin listas, sirve en cu
   vm.createContext(ctx); vm.runInContext(copia, ctx);
   assert.equal(ctx.window.ODONTO_CONFIG.URL_SCRIPT, exec(IDB)); assert.equal(ctx.window.ODONTO_CONFIG.ORIGEN, 'fijo');
 });
+
+/* ===== 1.6.7 · altas sin cruces: sitio único, hoja única ===== */
+const { revisar } = require('../herramientas/revisar-clinicas.js');
+const conLista = l => leer('js/config.js').replace(/(\/\* INICIO CLINICAS \*\/)[\s\S]*?(\} \/\* FIN CLINICAS \*\/)/, '$1\n' + l + '\n$2');
+test('1.6.7 · la lista REAL de clientes no tiene sitios ni hojas repetidas', () => { assert.deepEqual(revisar(leer('js/config.js')), []); });
+test('1.6.7 · el revisor detecta cada error de anotación y acepta lo correcto', () => {
+  const a = '"perez.iasyndigital.fyi": "' + exec(IDA) + '",';
+  assert.deepEqual(revisar(conLista(a + '\n"odontologiaperez.com": "perez.iasyndigital.fyi",\n"juan.iasyndigital.fyi": "' + exec(IDB) + '",')), []);
+  const casos = [[a + '\n"perez.iasyndigital.fyi": "' + exec(IDB) + '",', /Sitio REPETIDO/], [a + '\n"juan.iasyndigital.fyi": "' + exec(IDA) + '",', /Hoja REPETIDA/],
+    ['"Perez.iasyndigital.fyi": "' + exec(IDA) + '",', /mal escrito/], ['"www.perez.com": "' + exec(IDA) + '",', /mal escrito/], ['"odontologia.iasyndigital.fyi": "' + exec(IDA) + '",', /principal/],
+    ['"perez.com": "' + cargarSitio('https://odontologia.iasyndigital.fyi/').C.URL_FIJA + '",', /Pamela/], ['"perez.com": "no-existe.com",', /no apunta/], ["'perez.com': '" + exec(IDA) + "',", /mal escrita/]];
+  for (const [l, re] of casos) assert.match(revisar(conLista(l)).join('\n'), re, l);
+});
+test('1.6.7 · hoja repetida por error: abre solo el primer sitio; el segundo queda bloqueado', () => {
+  const CL = { 'pedro.iasyndigital.fyi': exec(IDA), 'juan.iasyndigital.fyi': exec(IDA) };
+  assert.equal(cargarSitio('https://pedro.iasyndigital.fyi/', CL).C.URL_SCRIPT, exec(IDA));
+  const j = cargarSitio('https://juan.iasyndigital.fyi/', CL).C; assert.equal(j.ORIGEN, 'bloqueado'); assert.equal(j.URL_SCRIPT, '');
+});
+test('1.6.7 · segunda dirección del mismo cliente (dominio propio → su subdominio) abre su misma hoja', () => {
+  for (const CL of [{ 'perez.iasyndigital.fyi': exec(IDA), 'odontologiaperez.com': 'perez.iasyndigital.fyi' }, { 'odontologiaperez.com': 'perez.iasyndigital.fyi', 'perez.iasyndigital.fyi': exec(IDA) }])
+    for (const h of ['perez.iasyndigital.fyi', 'odontologiaperez.com', 'www.odontologiaperez.com']) assert.equal(cargarSitio('https://' + h + '/', CL).C.URL_SCRIPT, exec(IDA), h);
+  for (const v of ['a.com', 'nada.com']) assert.equal(cargarSitio('https://a.com/', { 'a.com': v }).C.ORIGEN, 'bloqueado');
+});

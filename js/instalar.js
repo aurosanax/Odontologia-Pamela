@@ -26,7 +26,7 @@
     return m ? "https://script.google.com/macros/s/" + m[1] + "/exec" : "";
   }
   /* 1.6.6 · la dirección decide el consultorio: nombre.iasyndigital.fyi (gratis) o dominio propio. Nunca ?x ni ?c. */
-  var RESERVADOS = /^(odontologia|www|medico|pedidos|boutique|tienda|panel|admin|api|mail|app)$/;
+  var RESERVADOS = /^(odontologia|www|medico|pedidos|boutique|tienda|panel|admin|api|mail|app|salud|max|maxsalud|tarjetas|iasyn|toqueurbano|aurosanax)$/;
   function dominioDe(t) {
     t = String(t || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/^www\./, "");
     if (!t || /\.(github\.io|pages\.dev)$/.test(t) || /(^|\.)iasyndigital\.fyi$/.test(t)) return "";
@@ -34,9 +34,24 @@
   }
   function sitioDe(codigo, dominio) {
     var d = dominioDe(dominio); if (d) return d;
-    codigo = String(codigo || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    codigo = nombreDe(codigo);
     return codigo.length >= 3 && !RESERVADOS.test(codigo) ? codigo + ".iasyndigital.fyi" : "";
   }
+  /* 1.6.7 · el nombre de la dirección acepta guion: «Dr-Pérez» → dr-perez */
+  function nombreDe(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9-]+/g, "").replace(/-{2,}/g, "-").slice(0, 40).replace(/^-|-$/g, ""); }
+  /* 1.6.7 · DIRECCIONES ÚNICAS: cada hoja tiene su ID; la dirección es solo el letrero. Nunca se entrega la de otro consultorio. */
+  function execDe(sitio) {
+    var L = CFG.SITIOS_CLINICAS || {}, de = function (s) { return Object.prototype.hasOwnProperty.call(L, s) ? String(L[s] || "").trim() : ""; }, v = de(sitio);
+    return de(v) || v;
+  }
+  function sitioDeExec(url) { var L = CFG.SITIOS_CLINICAS || {}, k; for (k in L) if (String(L[k]).trim() === url) return k; return ""; }
+  function ocupada(sitio, url) { return !!sitio && ((CFG.SITIOS_PRINCIPALES || []).indexOf(sitio) >= 0 || (!!execDe(sitio) && execDe(sitio) !== url)); }
+  function nombreLibre(codigo, url) {
+    var b = nombreDe(codigo).slice(0, 36) || "consultorio", i, n;
+    for (i = 1; i < 200; i++) { n = i === 1 ? b : b + i; var s = sitioDe(n, ""); if (s && !ocupada(s, url)) return n; }
+    return "";
+  }
+  function datosActivar(nombre, sitio, url) { return ["Activar consultorio", "Consultorio: " + nombre, "Sitio: " + sitio, "Script: " + url].join("\n"); }
   function compartido() { return ((CFG.SITIOS_PRINCIPALES || []).length > 0); }
   function codigoDe(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "").slice(0, 40); }
   function versionMenor(a, b) { var x = String(a || "0").split(".").map(Number), y = String(b || "0").split(".").map(Number); for (var i = 0; i < 3; i++) { if ((x[i] || 0) < (y[i] || 0)) return true; if ((x[i] || 0) > (y[i] || 0)) return false; } return false; }
@@ -108,9 +123,17 @@
     });
   }
   function mostrarYaInstalado(url, e) {
-    var caja = $("yaInstalado");
-    caja.innerHTML = '<p class="nota"><b>✅ ' + esc(e.consultorio || "Consultorio") + "</b> · ábrelo con estos enlaces:</p>" +
-      enlaces(sitioDe($("iCodigo").value || codigoDe(e.consultorio), $("iDominio").value)).map(function (x) { return '<a class="btn btn-g" href="' + esc(x.enlace) + '">' + esc(x.quien) + "</a> "; }).join("") + '<p class="ins-msg" id="mUnir"></p>';
+    var caja = $("yaInstalado"), nombre = e.consultorio || "Consultorio", dom = dominioDe($("iDominio").value);
+    /* 1.6.7 · solo se dan enlaces de la dirección que YA abre esta misma hoja; si no está activada, se dan los datos para activarla. */
+    var propia = !compartido() || url === CFG.URL_FIJA, activo = propia ? "" : sitioDeExec(url);
+    if (propia || activo) {
+      caja.innerHTML = '<p class="nota"><b>✅ ' + esc(nombre) + "</b> · ábrelo con estos enlaces:</p>" +
+        enlaces(activo).map(function (x) { return '<a class="btn btn-g" href="' + esc(x.enlace) + '">' + esc(x.quien) + "</a> "; }).join("") + '<p class="ins-msg" id="mUnir"></p>';
+    } else {
+      var sitio = dom && !ocupada(dom, url) ? dom : sitioDe(nombreLibre($("iCodigo").value || codigoDe(nombre), url), "");
+      caja.innerHTML = '<p class="nota"><b>✅ ' + esc(nombre) + "</b> · instalado, pero su dirección todavía no está activada. Dirección libre: <b>" + esc(sitio) + '</b></p><button type="button" class="btn btn-g" id="btnActivarYa">Copiar datos para activar</button><p class="ins-msg" id="mUnir"></p>';
+      $("btnActivarYa").onclick = function () { copiar(datosActivar(nombre, sitio, url), "Datos copiados."); };
+    }
     caja.classList.remove("oculto"); $("formInstalar").classList.add("oculto");
   }
   /* 1.5.1 · consultorio YA instalado + licencia válida: une la licencia sin instalar ni tocar la hoja (solo avisa a la tienda). */
@@ -132,7 +155,7 @@
   /* ---------- 3) Datos ---------- */
   function datos() {
     var v = function (id) { return String($(id).value || "").trim(); };
-    return { consultorio: v("iConsultorio"), codigo: codigoDe($("iCodigo").value), dominio: v("iDominio"), profesional: v("iProfesional"), nombre: v("iNombre"), usuario: v("iUsuario").toLowerCase(), clave: $("iClave").value, clave2: $("iClave2").value };
+    return { consultorio: v("iConsultorio"), codigo: nombreDe($("iCodigo").value), dominio: v("iDominio"), profesional: v("iProfesional"), nombre: v("iNombre"), usuario: v("iUsuario").toLowerCase(), clave: $("iClave").value, clave2: $("iClave2").value };
   }
   function revisarDatos(todo) {
     var d = datos(), malos = 0;
@@ -143,8 +166,8 @@
     }
     campo("iConsultorio", "mConsultorio", !d.consultorio ? "Escribe el nombre del consultorio." : "");
     var sitio = sitioDe(d.codigo, d.dominio);
-    campo("iCodigo", "mCodigo", d.codigo.length < 3 ? "Mínimo 3 letras o números, sin espacios (ej. sonrisaclara)." : RESERVADOS.test(d.codigo) ? "Ese nombre está reservado. Elija otro." : "", sitio && !d.dominio ? "Su sitio: " + sitio : "");
-    campo("iDominio", "mDominio", d.dominio && !dominioDe(d.dominio) ? "Escriba un dominio válido (ej. www.odontologiaperez.com), sin github.io ni iasyndigital.fyi." : "", d.dominio ? "Su sitio: " + sitio : "");
+    campo("iCodigo", "mCodigo", d.codigo.length < 3 ? "Mínimo 3 letras o números, sin espacios (ej. sonrisaclara)." : RESERVADOS.test(d.codigo) ? "Ese nombre está reservado. Elija otro." : compartido() && !d.dominio && ocupada(sitio, ex.url) ? "Esa dirección ya la usa otro consultorio. Pruebe con: " + nombreLibre(d.codigo, ex.url) : "", sitio && !d.dominio ? "Su sitio: " + sitio : "");
+    campo("iDominio", "mDominio", d.dominio && !dominioDe(d.dominio) ? "Escriba un dominio válido (ej. www.odontologiaperez.com), sin github.io ni iasyndigital.fyi." : compartido() && d.dominio && ocupada(sitio, ex.url) ? "Ese dominio ya lo usa otro consultorio. Revíselo." : "", d.dominio ? "Su sitio: " + sitio : "");
     campo("iProfesional", "mProfesional", "");
     campo("iUsuario", "mUsuario", !/^[a-z0-9._-]{3,30}$/.test(d.usuario) ? "De 3 a 30 letras o números, sin espacios (ej. ana)." : "");
     campo("iNombre", "mNombre", !d.nombre ? "Escribe el nombre del dueño." : "");
@@ -243,7 +266,7 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-copiar]"), function (b) { b.addEventListener("click", function () { copiar(l[+b.getAttribute("data-copiar")].enlace); }); });
     $("btnWa").href = "https://wa.me/?text=" + encodeURIComponent("*" + d.consultorio + "* · tus enlaces\n\n" + l.map(function (e) { return e.quien + " (" + e.para + "):\n" + e.enlace; }).join("\n\n") + "\n\nUsuario dueño: " + d.usuario);
     $("btnEntrar").href = l[0].enlace;
-    var act = $("activar"), datosAct = ["Activar consultorio", "Consultorio: " + d.consultorio, "Sitio: " + sitio, "Script: " + url].join("\n");
+    var act = $("activar"), datosAct = datosActivar(d.consultorio, sitio, url);
     if (compartido() && sitio) {
       $("aSitio").textContent = sitio; act.classList.remove("oculto");
       $("btnActivar").onclick = function () { copiar(datosAct, "Datos copiados."); };
@@ -260,7 +283,7 @@
   $("iUrl").addEventListener("input", function () { clearTimeout(tEx); tEx = setTimeout(revisarExec, 400); });
   $("iConsultorio").addEventListener("input", function () { if (!codigoTocado) $("iCodigo").value = codigoDe(this.value); });
   $("iCodigo").addEventListener("input", function () { codigoTocado = true; });
-  $("iCodigo").addEventListener("blur", function () { this.value = codigoDe(this.value); });
+  $("iCodigo").addEventListener("blur", function () { this.value = nombreDe(this.value); });
   Array.prototype.forEach.call(document.querySelectorAll("#formInstalar .ins-in"), function (el) {
     el.addEventListener("blur", function () { el.dataset.tocado = "1"; habilitar(); });
     el.addEventListener("input", habilitar);
@@ -290,5 +313,5 @@
       pintar();
     })();
   } catch (e) { /* la franja es solo ayuda visual */ }
-  g.ODONTO_INSTALAR = { codigoDe: codigoDe, limpiarExec: limpiarExec, enlaces: enlaces, versionMenor: versionMenor }; // para las pruebas
+  g.ODONTO_INSTALAR = { codigoDe: codigoDe, limpiarExec: limpiarExec, enlaces: enlaces, nombreDe: nombreDe, ocupada: ocupada, nombreLibre: nombreLibre, sitioDe: sitioDe, versionMenor: versionMenor }; // para las pruebas
 })(window);

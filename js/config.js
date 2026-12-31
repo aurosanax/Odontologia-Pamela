@@ -2,7 +2,7 @@
 window.ODONTO_CONFIG = {
   // Pega aquí la dirección /exec de tu Apps Script «ODONTOLOGIA PAMELA» (entre las comillas):
   URL_SCRIPT: "https://script.google.com/macros/s/AKfycby8tKDxZa08_qnrZVG7W54RqodT9922AKZbsIIdSqO-u0Lf76tVZXHt8b--fEn0DR8UtA/exec",
-  VERSION: "1.6.6",
+  VERSION: "1.6.7",
   SCRIPT: "1.4.2", // versión mínima del script que necesita esta pantalla
   // Tienda IASYN: resuelve los enlaces cortos (?c=).
   TIENDA: "https://script.google.com/macros/s/AKfycbyUnx0LfnjCrKE5ZJH-EY4_0lsUz__mHtYXLu8nA_-n249VPKFT8SEH6HFQ3inPbtSfHg/exec",
@@ -11,6 +11,8 @@ window.ODONTO_CONFIG = {
   /* 1.6.5 · UN SOLO SITIO, CADA CONSULTORIO APARTE: la dirección del sitio decide el script (nunca el enlace).
      · PRINCIPALES: sitios del consultorio de esta instalación (Pamela). Lista vacía [] = copia de un solo consultorio: sirve en cualquier dirección.
      · CLINICAS: una línea por cliente: «sitio»: «dirección /exec». En ese sitio se ignora ?x y ?c.
+     · 1.6.7 · Una dirección /exec va en UN solo sitio. Si el mismo cliente tiene dos direcciones, la segunda apunta a la primera:
+       "odontologiaperez.com": "perez.iasyndigital.fyi",  (nunca se repite la /exec). Revisar con: node herramientas/revisar-clinicas.js
      · Un sitio que no está en ninguna lista queda BLOQUEADO (nunca abre el consultorio de Pamela). */
   SITIOS_PRINCIPALES: ["odontologia.iasyndigital.fyi", "aurosanax.github.io", "localhost", "127.0.0.1"],
   SITIOS_CLINICAS: { /* INICIO CLINICAS */
@@ -31,9 +33,12 @@ window.ODONTO_CONFIG = {
   try { host = String(g.location.hostname || "").toLowerCase().replace(/\.$/, "").replace(/^www\./, ""); } catch (e) {}
   var CL = C.SITIOS_CLINICAS || {}, PR = C.SITIOS_PRINCIPALES || [];
   if (Object.prototype.hasOwnProperty.call(CL, host)) {
-    sitioUrl = String(CL[host] || "").trim().replace(/\/+$/, "");
+    var urlDe = function (h) { return Object.prototype.hasOwnProperty.call(CL, h) ? String(CL[h] || "").trim().replace(/\/+$/, "") : ""; };
+    sitioUrl = urlDe(host);
+    if (sitioUrl !== host && urlDe(sitioUrl)) sitioUrl = urlDe(sitioUrl); /* segunda dirección del mismo cliente */
+    else for (var otro in CL) { if (otro === host) break; if (urlDe(otro) === sitioUrl) { bloqueado = true; break; } } /* 1.6.7 · hoja repetida por error: abre solo el primer sitio anotado */
     var mc = /^https:\/\/script\.google\.com\/macros\/s\/([A-Za-z0-9_-]{20,120})\/exec$/.exec(sitioUrl);
-    if (!mc || sitioUrl === FIJA) bloqueado = true; /* una clínica nunca apunta al script de Pamela ni a uno mal escrito */
+    if (bloqueado || !mc || sitioUrl === FIJA) bloqueado = true; /* una clínica nunca apunta al script de Pamela ni a uno mal escrito */
     else r = { url: sitioUrl, x: mc[1], n: "", origen: "sitio" };
   } else if (PR.length && PR.indexOf(host) < 0) bloqueado = true;
   try {
