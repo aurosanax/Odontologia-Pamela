@@ -136,3 +136,62 @@ test('1.2.0 · instalador: licencia obligatoria solo de Odontología, revisa ant
   for (const id of ['iLic', 'iUrl', 'iCodigo', 'iClave', 'iClave2', 'avance', 'qrs', 'btnWa', 'yaInstalado']) assert.match(h, new RegExp('id="' + id + '"'), id);
   assert.match(h, /ODONTOLOGIA-MAESTRO/);
 });
+
+/* ===== 1.6.5 · un solo sitio, cada consultorio aparte: la dirección del sitio decide el script ===== */
+const IDA = 'AKfycbCLIENTE_A_consultorio_1234567890', IDB = 'AKfycbCLIENTE_B_consultorio_1234567890', IDC = 'AKfycbCLIENTE_C_consultorio_1234567890';
+const exec = id => 'https://script.google.com/macros/s/' + id + '/exec';
+function cargarSitio(href, clinicas, principales) {
+  let src = leer('js/config.js');
+  const lineas = Object.keys(clinicas || {}).map(k => '"' + k + '": "' + clinicas[k] + '",').join('\n');
+  src = src.replace(/(\/\* INICIO CLINICAS \*\/)[\s\S]*?(\} \/\* FIN CLINICAS \*\/)/, '$1\n' + lineas + '\n$2');
+  if (principales) src = src.replace(/SITIOS_PRINCIPALES:\s*\[[^\]]*\]/, 'SITIOS_PRINCIPALES: ' + JSON.stringify(principales));
+  const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), _m: m }; };
+  const ss = mem(), ls = mem(), u = new URL(href), cuerpo = { innerHTML: '' };
+  const ctx = { window: {}, URLSearchParams, document: { body: cuerpo, addEventListener() {}, querySelectorAll: () => [] } };
+  ctx.window.location = { search: u.search, hostname: u.hostname }; ctx.window.sessionStorage = ss; ctx.window.localStorage = ls;
+  vm.createContext(ctx); vm.runInContext(src, ctx);
+  return { C: ctx.window.ODONTO_CONFIG, ss, ls, cuerpo };
+}
+const CL3 = { 'a.iasyndigital.fyi': exec(IDA), 'b.iasyndigital.fyi': exec(IDB), 'c.iasyndigital.fyi': exec(IDC) };
+test('1.6.5 · sitio de Pamela: sin enlace sigue abriendo Pamela y los enlaces de hoy siguen igual', () => {
+  const p = cargarSitio('https://odontologia.iasyndigital.fyi/panel.html', CL3);
+  assert.equal(p.C.ORIGEN, 'fijo'); assert.equal(p.C.URL_SCRIPT, p.C.URL_FIJA);
+  const gh = cargarSitio('https://aurosanax.github.io/Odontologia-Pamela/index.html', CL3);
+  assert.equal(gh.C.ORIGEN, 'fijo');
+  const x = cargarSitio('https://odontologia.iasyndigital.fyi/panel.html?x=' + ID, CL3);
+  assert.equal(x.C.ORIGEN, 'enlace'); assert.equal(x.C.URL_SCRIPT, exec(ID));
+});
+test('1.6.5 · sitio desconocido: bloqueado, no abre a Pamela ni con enlace, no guarda nada', () => {
+  for (const href of ['https://otro.com/index.html', 'https://otro.com/panel.html?x=' + ID, 'https://otro.com/cita.html?c=pamela', 'https://usuario.pages.dev/', 'https://sin-lista.iasyndigital.fyi/']) {
+    const s = cargarSitio(href, CL3);
+    assert.equal(s.C.ORIGEN, 'bloqueado', href); assert.equal(s.C.URL_SCRIPT, '', href); assert.equal(s.C.Q, '');
+    assert.match(s.cuerpo.innerHTML, /todavía no está activada/); assert.equal(s.ss._m.size + s.ls._m.size, 0, 'nada guardado');
+  }
+});
+test('1.6.5 · tres consultorios: cada sitio usa solo su script, aunque el enlace diga otra cosa', () => {
+  const casos = [['a', IDA], ['b', IDB], ['c', IDC]];
+  for (const [h, id] of casos) for (const q of ['', '?x=' + ID, '?x=' + IDB + '&n=otro', '?c=pamela']) {
+    const s = cargarSitio('https://' + h + '.iasyndigital.fyi/panel.html' + q, CL3);
+    assert.equal(s.C.URL_SCRIPT, exec(id), h + q); assert.equal(s.C.ORIGEN, 'sitio'); assert.equal(s.C.Q, '');
+    assert.ok(s.C.MEMORIA.includes(id.slice(0, 16)), 'sesión del panel aparte');
+    assert.equal(s.ss._m.size + s.ls._m.size, 0, 'el enlace no guarda otro consultorio');
+  }
+  assert.notEqual(cargarSitio('https://a.iasyndigital.fyi/', CL3).C.MEMORIA, cargarSitio('https://b.iasyndigital.fyi/', CL3).C.MEMORIA);
+});
+test('1.6.5 · una clínica con el script de Pamela o con una dirección mal escrita queda bloqueada', () => {
+  const fija = cargarSitio('https://odontologia.iasyndigital.fyi/').C.URL_FIJA;
+  for (const mala of [fija, 'https://otra.com/macros/s/' + IDA + '/exec', 'texto', '']) {
+    const s = cargarSitio('https://a.iasyndigital.fyi/', { 'a.iasyndigital.fyi': mala });
+    assert.equal(s.C.ORIGEN, 'bloqueado', mala); assert.equal(s.C.URL_SCRIPT, '');
+  }
+});
+test('1.6.5 · copia de un solo consultorio (generador): sin listas, sirve en cualquier sitio y no lleva direcciones de otros', () => {
+  const ctxP = { window: {}, TextEncoder, Blob: class {} }; vm.createContext(ctxP); vm.runInContext(leer('herramientas/paquete.js'), ctxP);
+  let src = leer('js/config.js').replace(/(\/\* INICIO CLINICAS \*\/)[\s\S]*?(\} \/\* FIN CLINICAS \*\/)/, '$1\n"a.iasyndigital.fyi": "' + exec(IDA) + '",\n$2');
+  const copia = ctxP.window.PAQUETE.cambiarConfig(src, exec(IDB));
+  assert.ok(!copia.includes(IDA), 'no lleva el script de otro cliente'); assert.match(copia, /SITIOS_PRINCIPALES: \[\]/);
+  const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
+  const ctx = { window: { location: { search: '', hostname: 'www.consultorioperez.com' }, sessionStorage: mem(), localStorage: mem() }, URLSearchParams, document: { body: {}, addEventListener() {}, querySelectorAll: () => [] } };
+  vm.createContext(ctx); vm.runInContext(copia, ctx);
+  assert.equal(ctx.window.ODONTO_CONFIG.URL_SCRIPT, exec(IDB)); assert.equal(ctx.window.ODONTO_CONFIG.ORIGEN, 'fijo');
+});

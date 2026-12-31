@@ -23,6 +23,9 @@
   function cambiarConfig(texto, url) {
     var n = 0, t = texto.replace(/URL_SCRIPT:\s*"[^"]*"/, function () { n++; return 'URL_SCRIPT: "' + url + '"'; });
     if (n !== 1) throw new Error("No se encontró la línea URL_SCRIPT en js/config.js.");
+    /* 1.6.5 · la copia de un solo consultorio sirve en su propio sitio y no lleva las direcciones de otros consultorios. */
+    t = t.replace(/SITIOS_PRINCIPALES:\s*\[[^\]]*\]/, "SITIOS_PRINCIPALES: []")
+      .replace(/(\/\* INICIO CLINICAS \*\/)[\s\S]*?(\} \/\* FIN CLINICAS \*\/)/, "$1\n  $2");
     return t;
   }
   function slug(t) { return String(t || "cliente").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "cliente"; }

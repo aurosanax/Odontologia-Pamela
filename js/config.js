@@ -1,13 +1,21 @@
-/* ODONTOLOGIA · configuración · ÚNICO lugar que se edita al instalar (o lo llena el generador de paquete) · pantalla 1.4.9 */
+/* ODONTOLOGIA · configuración · ÚNICO lugar que se edita al instalar (o lo llena el generador de paquete) · pantalla 1.6.5 */
 window.ODONTO_CONFIG = {
   // Pega aquí la dirección /exec de tu Apps Script «ODONTOLOGIA PAMELA» (entre las comillas):
   URL_SCRIPT: "https://script.google.com/macros/s/AKfycby8tKDxZa08_qnrZVG7W54RqodT9922AKZbsIIdSqO-u0Lf76tVZXHt8b--fEn0DR8UtA/exec",
-  VERSION: "1.6.4",
+  VERSION: "1.6.5",
   SCRIPT: "1.4.2", // versión mínima del script que necesita esta pantalla
   // Tienda IASYN: resuelve los enlaces cortos (?c=).
   TIENDA: "https://script.google.com/macros/s/AKfycbyUnx0LfnjCrKE5ZJH-EY4_0lsUz__mHtYXLu8nA_-n249VPKFT8SEH6HFQ3inPbtSfHg/exec",
   // Dominios de la PANTALLA ÚNICA (p. ej. "odontologia.iasyndigital.fyi"): ahí el teléfono RECUERDA el consultorio del enlace.
-  DOMINIOS_PANTALLA_UNICA: []
+  DOMINIOS_PANTALLA_UNICA: [],
+  /* 1.6.5 · UN SOLO SITIO, CADA CONSULTORIO APARTE: la dirección del sitio decide el script (nunca el enlace).
+     · PRINCIPALES: sitios del consultorio de esta instalación (Pamela). Lista vacía [] = copia de un solo consultorio: sirve en cualquier dirección.
+     · CLINICAS: una línea por cliente: «sitio»: «dirección /exec». En ese sitio se ignora ?x y ?c.
+     · Un sitio que no está en ninguna lista queda BLOQUEADO (nunca abre el consultorio de Pamela). */
+  SITIOS_PRINCIPALES: ["odontologia.iasyndigital.fyi", "aurosanax.github.io", "localhost", "127.0.0.1"],
+  SITIOS_CLINICAS: { /* INICIO CLINICAS */
+    /* "dr-perez.iasyndigital.fyi": "https://script.google.com/macros/s/XXXX/exec", */
+  } /* FIN CLINICAS */
 };
 /* 1.2.0 · UN SOLO SITIO PARA TODOS LOS CONSULTORIOS: el enlace trae su consultorio con ?x=<id de su /exec>&n=<código corto>.
    · Sin ?x todo sigue igual (la dirección de arriba: Pamela).
@@ -19,7 +27,17 @@ window.ODONTO_CONFIG = {
   var C = g.ODONTO_CONFIG, FIJA = C.URL_SCRIPT, MEMO = "odonto_consultorio_v1";
   var aUrl = function (id) { return /^[A-Za-z0-9_-]{20,120}$/.test(String(id || "")) ? "https://script.google.com/macros/s/" + id + "/exec" : ""; };
   var r = { url: "", x: "", n: "", origen: "fijo" }, unica = false, corto = "", pendiente = "";
+  var host = "", bloqueado = false, sitioUrl = null;
+  try { host = String(g.location.hostname || "").toLowerCase().replace(/\.$/, "").replace(/^www\./, ""); } catch (e) {}
+  var CL = C.SITIOS_CLINICAS || {}, PR = C.SITIOS_PRINCIPALES || [];
+  if (Object.prototype.hasOwnProperty.call(CL, host)) {
+    sitioUrl = String(CL[host] || "").trim().replace(/\/+$/, "");
+    var mc = /^https:\/\/script\.google\.com\/macros\/s\/([A-Za-z0-9_-]{20,120})\/exec$/.exec(sitioUrl);
+    if (!mc || sitioUrl === FIJA) bloqueado = true; /* una clínica nunca apunta al script de Pamela ni a uno mal escrito */
+    else r = { url: sitioUrl, x: mc[1], n: "", origen: "sitio" };
+  } else if (PR.length && PR.indexOf(host) < 0) bloqueado = true;
   try {
+    if (!bloqueado && sitioUrl === null) {
     unica = (C.DOMINIOS_PANTALLA_UNICA || []).indexOf(String(g.location.hostname || "").toLowerCase()) >= 0;
     var memo = unica ? g.localStorage : g.sessionStorage, q = new URLSearchParams(g.location.search || "");
     var x = String(q.get("x") || "").trim(), n = String(q.get("n") || "").trim().toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40);
@@ -37,7 +55,9 @@ window.ODONTO_CONFIG = {
       var m = null; try { m = JSON.parse(memo.getItem(MEMO) || "null"); } catch (e) {}
       if (m && aUrl(m.x)) r = { url: aUrl(m.x), x: m.x, n: String(m.n || ""), origen: "guardado" };
     }
+    }
   } catch (e) { /* navegador muy viejo: la dirección de arriba */ }
+  if (bloqueado) { C.URL_SCRIPT = ""; C.ORIGEN = "bloqueado"; C.Q = ""; C.MEMORIA = ""; C.CODIGO = ""; C.URL_FIJA = FIJA; C.PANTALLA_UNICA = false; bloquear(); return; }
   if (pendiente) { C.URL_SCRIPT = ""; C.ORIGEN = "enlace-corto"; C.Q = ""; C.MEMORIA = ""; C.CODIGO = ""; abrirCorto(pendiente); return; }
   C.URL_FIJA = FIJA;
   C.PANTALLA_UNICA = unica;
@@ -45,7 +65,7 @@ window.ODONTO_CONFIG = {
   C.URL_SCRIPT = r.url || (unica ? "" : FIJA);
   C.CODIGO = r.n;
   C.MEMORIA = r.url ? "_" + r.x.slice(0, 16) : ""; // sesión del panel aparte por consultorio
-  C.Q = !r.url ? "" : corto ? "c=" + corto : "x=" + encodeURIComponent(r.x) + (r.n ? "&n=" + encodeURIComponent(r.n) : "");
+  C.Q = !r.url || r.origen === "sitio" ? "" : corto ? "c=" + corto : "x=" + encodeURIComponent(r.x) + (r.n ? "&n=" + encodeURIComponent(r.n) : "");
   if (!C.Q) return;
   var PAGS = /^(index|servicios|cita|panel)\.html$/;
   function conQ(a) {
@@ -58,6 +78,12 @@ window.ODONTO_CONFIG = {
   document.addEventListener("click", function (e) { var a = e.target && e.target.closest ? e.target.closest("a[href]") : null; if (a) conQ(a); }, true);
   document.addEventListener("DOMContentLoaded", todos);
 
+  /* 1.6.5 · sitio desconocido: no se carga nada y nunca se muestra otro consultorio. */
+  function bloquear() {
+    try { if (g.stop) g.stop(); } catch (e) {}
+    var d = document.body || document.documentElement; if (!d) return;
+    d.innerHTML = '<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;background:#f4f8fc;color:#023e8a;font:600 18px/1.4 system-ui,sans-serif;text-align:center"><p style="margin:0">Esta dirección todavía no está activada.</p><p style="margin:0;font:400 15px/1.4 system-ui,sans-serif;color:#475569">Pida su enlace al consultorio.</p></div>';
+  }
   /* ---- 1.5.4 · enlace corto ---- */
   /* 1.5.5 · Google Apps Script reserva «c»: a la tienda se le manda «corto». */
   function preguntar(c) { return g.fetch(C.TIENDA + "?accion=enlace&corto=" + encodeURIComponent(c) + "&_=" + Date.now()).then(function (s) { return s.json(); }); }
