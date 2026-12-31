@@ -57,6 +57,8 @@ def main():
                     llenar(pg, "Odontología Perez", "perezprueba", "otro.iasyndigital.fyi"); ok(pg.is_disabled("#btnInstalar"), nombre + ": dominio de IASYN escrito como propio rechazado")
                     llenar(pg, "Odontología Perez", "ocupado"); ok(pg.is_disabled("#btnInstalar") and "otro consultorio" in pg.inner_text("#mCodigo") and "ocupado3" in pg.inner_text("#mCodigo"), nombre + ": dirección de otro cliente rechazada y propone una libre (%s)" % pg.inner_text("#mCodigo"))
                     sin_desborde(pg, nombre + " aviso de ocupada")
+                    v = pg.evaluate("(function(){var m=document.getElementById('mCodigo'),s=getComputedStyle(m),r=m.getBoundingClientRect(),i=document.getElementById('iCodigo').getBoundingClientRect();return [s.opacity,s.position,r.top>=i.bottom-1&&r.top-i.bottom<20,parseFloat(s.fontSize)]})()")
+                    ok(v[0] == "1" and v[1] == "static" and v[2] and v[3] >= 13, nombre + ": el aviso se VE debajo de su casilla, letra 13 o más %s" % v)
                     pg.screenshot(path="/tmp/odonto-capturas/Ocupado-1.6.7-%s.png" % nombre, full_page=True)
                     llenar(pg, "Odontología Perez", "perezprueba", "www.ocupado.com"); ok(pg.is_disabled("#btnInstalar") and "otro consultorio" in pg.inner_text("#mDominio"), nombre + ": dominio propio de otro cliente rechazado")
                     llenar(pg, "Odontología Perez", "Dr-Pérez", ""); ok(pg.input_value("#iCodigo") == "dr-perez" and "dr-perez.iasyndigital.fyi" in pg.inner_text("#mCodigo"), nombre + ": acepta guion y quita tildes")

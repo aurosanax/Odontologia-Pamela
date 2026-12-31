@@ -140,6 +140,8 @@ input[type=color] { padding:2px; height:44px; width:60px; }
 /* 1.2.0 · instalador de 5 minutos */
 .ins-guia { margin:0 0 8px; padding-left:20px; line-height:1.5; } .ins-guia li { margin-bottom:6px; }
 .ins-msg { min-height:1em; } .ins-msg.bien { color:var(--ok); font-weight:700; } .ins-msg.mal { color:var(--mal); font-weight:700; } .ins-msg.aviso { color:var(--ama); font-weight:700; } .ins-msg.espera { color:var(--oscuro); }
+/* 1.6.7 · los avisos de las casillas usaban la clase del aviso flotante: salían invisibles. Ahora van debajo de su casilla. */
+.ins-msg.aviso { position:static; transform:none; opacity:1; background:none; padding:0; max-width:none; text-align:left; pointer-events:auto; z-index:auto; transition:none; }
 input.bien { border-color:var(--ok) !important; } input.mal { border-color:var(--mal) !important; }
 .ins-barra { height:12px; background:#e6eef5; border-radius:20px; overflow:hidden; } .ins-barra span { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--principal),var(--claro)); transition:width .6s; }
 .ins-pasos { list-style:none; padding:0; margin:12px 0 0; } .ins-pasos li { padding:6px 0; border-bottom:1px solid #eef3f7; } .ins-pasos small { color:var(--tenue); }
