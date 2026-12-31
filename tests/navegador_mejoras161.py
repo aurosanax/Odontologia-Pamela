@@ -36,7 +36,7 @@ def main():
                 # versión: pantalla y script
                 pg.evaluate("document.querySelector('#btnMas') && document.querySelector('#btnMas').click()"); pg.wait_for_timeout(300)
                 txt = pg.evaluate("(document.getElementById('verPie')||{}).innerText || ''")
-                ok("Pantalla 1.6.3" in txt and "Script 1.6.1" in txt and "al día" in txt, nombre + ": el menú muestra «Pantalla 1.6.1 · Script 1.6.1 · al día» → " + txt.replace("\n", " "))
+                ok("Pantalla 1.6.4" in txt and "Script 1.6.1" in txt and "al día" in txt, nombre + ": el menú muestra «Pantalla 1.6.1 · Script 1.6.1 · al día» → " + txt.replace("\n", " "))
                 pg.keyboard.press("Escape")
                 # selector de fecha en la Agenda
                 ir_sec(pg, "agenda"); pg.wait_for_timeout(700)

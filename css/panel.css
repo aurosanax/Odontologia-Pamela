@@ -240,7 +240,8 @@ body.con-menu .pestanas-in { display:contents; }
   .hoja-mas.abierta .hoja-mas-caja { transform:none; }
   .hoja-mas-caja button, .hoja-mas-caja a { min-height:52px; display:flex; align-items:center; gap:10px; padding:0 12px; background:#f3f8fc; color:var(--texto); border:1px solid var(--borde); border-radius:14px; font-size:.95rem; font-weight:600; text-decoration:none; cursor:pointer; }
   .hoja-mas-caja .sal { color:var(--mal); }
-  .barra-in .btn { display:none; } 
+  .barra-in a.btn { display:none; }
+  .barra-in #btnSalir { min-height:44px; padding:0 16px; font-size:14px; }
 }
 @media (min-width:900px) {
   body.con-menu .barra, .hoja-mas { display:none; }
@@ -480,3 +481,28 @@ span.et { display:block; }
 @media (max-width:420px) { .pac-acc { grid-template-columns:minmax(0,1fr); } }
 .pac-sug { margin:-4px 0 14px; padding:10px; background:#f4faff; border:1px solid #cfe6f6; border-radius:14px; display:grid; gap:8px; }
 .pac-sug .pac-fila { min-height:56px; }
+
+/* 1.6.4 · ingreso premium: foto del consultorio (opcional), tarjeta montada y dos columnas en computadora */
+.acceso { display:block; padding:0; background:#f4f8fc; }
+.acceso-foto { position:relative; min-height:210px; display:flex; align-items:flex-end; justify-content:center; text-align:center; padding:26px 20px 52px; color:#fff; background-color:var(--oscuro); background-image:linear-gradient(to top,rgba(2,30,70,.80),rgba(2,30,70,.18)),var(--foto-movil,none); background-size:cover; background-position:center; }
+.acceso-foto-txt b { display:block; font-size:20px; font-weight:800; line-height:1.2; text-shadow:0 1px 8px rgba(0,0,0,.35); }
+.acceso-foto-txt span { display:block; margin-top:4px; font-size:14px; opacity:.92; }
+.acceso-lado { padding:0 16px 28px; }
+.acceso .caja-acceso { margin:-30px auto 0; max-width:440px; position:relative; padding:26px 22px 22px; box-shadow:0 18px 50px rgba(2,62,138,.16); }
+.acceso .caja-acceso .logo { max-width:130px; max-height:92px; margin-bottom:6px; }
+.acceso .caja-acceso h1 { font-size:20px; margin:2px 0 2px; }
+.acceso-sub { text-align:center; color:var(--tenue); font-size:14px; margin:0 0 18px; }
+.acceso .et { font-size:14px; }
+.acceso input { min-height:46px; }
+.acceso .btn-ojo { width:44px; height:44px; right:1px; color:var(--oscuro); }
+.acceso .btn-ancho { min-height:48px; font-size:16px; }
+.acceso-olvido { margin:14px 0 0; font-size:14px; }
+.acceso .nota { font-size:14px; }
+@media (min-width:900px) {
+  .acceso { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); min-height:100vh; }
+  .acceso-foto { min-height:100vh; align-items:flex-end; justify-content:flex-start; text-align:left; padding:48px; background-image:linear-gradient(to top,rgba(2,30,70,.82),rgba(2,30,70,.10) 70%),var(--foto-pc,none); }
+  .acceso-foto-txt b { font-size:32px; }
+  .acceso-foto-txt span { font-size:17px; max-width:30ch; }
+  .acceso-lado { display:flex; align-items:center; justify-content:center; padding:32px; background:linear-gradient(160deg,#e7f6fd,#f7fbff 60%); }
+  .acceso .caja-acceso { margin:0; width:100%; max-width:420px; }
+}

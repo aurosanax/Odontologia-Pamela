@@ -16,7 +16,7 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
 <link rel="manifest" href="manifest-panel.json">
-<link rel="stylesheet" href="css/panel.css?v=1.6.3">
+<link rel="stylesheet" href="css/panel.css?v=1.6.4">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -40,15 +40,21 @@
 <symbol id="p-wa" viewBox="0 0 24 24"><path d="M4 20l1.300-4.200A8 8 0 1 1 8.200 18.700z"/></symbol>
 </defs></svg>
 <div class="acceso" id="vAcceso">
+  <div class="acceso-foto" id="aFoto">
+    <div class="acceso-foto-txt"><b id="aNombre">Consultorio</b><span id="aFrase"></span></div>
+  </div>
+  <div class="acceso-lado">
   <div class="caja-acceso">
     <img class="logo" id="aLogo" alt="" hidden>
     <h1>Panel del consultorio</h1>
+    <p class="acceso-sub">Agenda, pacientes y citas en un solo lugar</p>
     <form id="fIngreso" class="oculto" autocomplete="on">
       <div class="campo"><label class="et" for="lUsuario">Usuario</label><input id="lUsuario" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
       <div class="campo"><label class="et" for="lClave">Clave</label><input id="lClave" type="password" autocomplete="current-password"></div>
       <label class="recordar"><input type="checkbox" id="lRecordar"> Mantener la sesión en este equipo</label>
       <button class="btn btn-p btn-ancho" id="btnIngresar" type="submit">Ingresar</button>
-      <p class="nota centro" style="margin-top:14px"><a href="index.html">← Ver la página del consultorio</a></p>
+      <p class="nota centro acceso-olvido">¿Olvidó su clave? Escríbale al administrador.</p>
+      <p class="nota centro" style="margin-top:6px"><a href="index.html">← Ver la página del consultorio</a></p>
     </form>
     <div id="fInstalar" class="oculto">
       <p class="nota centro">El sistema todavía no está instalado. Abre el instalador: revisa todo paso a paso y crea el usuario dueño.</p>
@@ -59,6 +65,7 @@
       <a class="btn btn-g btn-ancho" href="instalar.html">Ver el diagnóstico</a>
     </div>
     <p class="nota centro" id="cargando">Cargando…</p>
+  </div>
   </div>
 </div>
 
@@ -79,13 +86,13 @@
   <main class="contenido" id="sec"></main>
 </div>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
-<script src="js/config.js?v=1.6.3"></script>
-<script src="js/cargando.js?v=1.6.3"></script>
-<script src="js/licencia.js?v=1.6.3" data-rol="negocio" data-producto="Odontología"></script>
-<script src="js/comun.js?v=1.6.3"></script>
-<script src="js/buscador.js?v=1.6.3"></script>
-<script src="js/fotos.js?v=1.6.3"></script>
-<script src="js/panel.js?v=1.6.3"></script>
-<script src="js/ojo.js?v=1.6.3"></script>
+<script src="js/config.js?v=1.6.4"></script>
+<script src="js/cargando.js?v=1.6.4"></script>
+<script src="js/licencia.js?v=1.6.4" data-rol="negocio" data-producto="Odontología"></script>
+<script src="js/comun.js?v=1.6.4"></script>
+<script src="js/buscador.js?v=1.6.4"></script>
+<script src="js/fotos.js?v=1.6.4"></script>
+<script src="js/panel.js?v=1.6.4"></script>
+<script src="js/ojo.js?v=1.6.4"></script>
 </body>
 </html>

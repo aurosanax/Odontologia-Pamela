@@ -145,7 +145,14 @@
   /* ================= acceso ================= */
   function mostrar(id) { ["fIngreso", "fInstalar", "fSinScript", "cargando"].forEach(function (x) { $(x).classList.toggle("oculto", x !== id); }); }
   function inicioAcceso() {
-    O.cargarPublico(function (D) { S.conf = D.config; O.tema(D.config); var l = O.url(D.config.logo); if (l) { $("aLogo").src = l; $("aLogo").hidden = false; } });
+    O.cargarPublico(function (D) {
+      S.conf = D.config; O.tema(D.config); var c = D.config, l = O.url(c.logo); if (l) { $("aLogo").src = l; $("aLogo").hidden = false; }
+      $("aNombre").textContent = c.consultorio || "Consultorio";
+      $("aFrase").textContent = [c.portada_titulo, c.portada_resaltado].filter(Boolean).join(" ");
+      var pc = O.url(c.portada), mv = O.url(c.portada_movil) || pc, f = $("aFoto");
+      function abs(u) { try { return new URL(u, document.baseURI).href; } catch (e) { return ""; } }
+      f.style.setProperty("--foto-pc", pc ? 'url("' + abs(pc) + '")' : "none"); f.style.setProperty("--foto-movil", mv ? 'url("' + abs(mv) + '")' : "none");
+    });
     if (!O.hayScript()) return mostrar("fSinScript");
     var s = leerSesion();
     if (s && s.token) {
