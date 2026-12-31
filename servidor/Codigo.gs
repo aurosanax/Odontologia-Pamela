@@ -1,5 +1,6 @@
 /**
- * ODONTOLOGIA · Script del consultorio · v1.6.1 (disponibilidad por día, precios opcionales, hoja limpia)
+ * ODONTOLOGIA · Script del consultorio · v1.6.2 (no se instala sobre una hoja usada: nadie hereda pacientes de otro)
+ * v1.6.1 (disponibilidad por día, precios opcionales, hoja limpia)
  * v1.4.7 (cada cita web guarda la prueba del permiso del paciente: versión de la política y fecha)
  * v1.4.0 (agenda fácil: disponibilidad de varios días, «Mi cita», confirmar solas, bloquear horas)
  * Proyecto de Apps Script: «ODONTOLOGIA PAMELA» (el nombre del script NO se cambia).
@@ -17,7 +18,7 @@
  * - Si falta una columna, el script la agrega sola al final (no reordena nada).
  * - Claves con SHA-256 + sal, sesión con vencimiento, roles y bitácora.
  */
-var VERSION = "1.6.1";
+var VERSION = "1.6.2";
 var HOJAS = {
   Configuracion: ["clave", "valor", "descripcion"],
   Servicios: ["id", "nombre", "descripcion", "precio", "duracion_min", "foto", "foto_movil", "orden", "activo", "creado"],
@@ -313,6 +314,14 @@ function carpetaFotos(crear) {
 /* Ejecutar UNA vez desde el editor si Google no pidió permisos al implementar */
 function autorizar() { DriveApp.getRootFolder(); SpreadsheetApp.getActiveSpreadsheet().getName(); return "Permisos listos · ODONTOLOGIA " + VERSION; }
 
+/* 1.6.2 · ¿hoja usada de otro consultorio? (solo lee). Sin usuarios pero con pacientes, citas o WhatsApp = no es una copia limpia de la MAESTRA.
+   Una instalación que quedó a medias (pestañas y configuración inicial, sin pacientes) NO cuenta como usada: se puede repetir. */
+function hojaUsada() {
+  var con = ["Citas", "Fichas", "Odontograma", "Papelera", "Promociones", "Resenas"].some(function (n) { var h = libro().getSheetByName(n); return !!h && h.getLastRow() > 1; });
+  if (con) return true;
+  return !!libro().getSheetByName("Configuracion") && filas("Configuracion").some(function (r) { return r.clave === "whatsapp" && String(r.valor || "").trim() !== ""; });
+}
+
 /* ======================= Diagnóstico (solo lee) ======================= */
 function estado() {
   var hojas = Object.keys(HOJAS).map(function (n) {
@@ -325,7 +334,7 @@ function estado() {
     return { nombre: n, existe: !!h, faltan: faltan, repetidas: dup };
   });
   var ins = instalado();
-  return { ok: true, version: VERSION, sistema: "ODONTOLOGIA", instalado: ins, hojas: hojas, carpeta: !!carpetaFotos(false),
+  return { ok: true, version: VERSION, sistema: "ODONTOLOGIA", instalado: ins, usada: !ins && hojaUsada(), hojas: hojas, carpeta: !!carpetaFotos(false),
     consultorio: ins ? (cfg().consultorio || "") : "", hoja: libro().getName() };
 }
 
@@ -554,6 +563,7 @@ function instalar(d) {
   if (!String(d.consultorio || "").trim()) return { ok: false, mensaje: "Escribe el nombre del consultorio." };
   if (!/^[a-z0-9._-]{3,30}$/.test(us)) return { ok: false, mensaje: "El usuario debe tener de 3 a 30 letras o números, sin espacios." };
   if (String(d.clave || "").length < 8) return { ok: false, mensaje: "La clave debe tener al menos 8 caracteres." };
+  if (hojaUsada()) return { ok: false, usada: true, mensaje: "Esta hoja ya tiene datos de otro consultorio. Haz una copia nueva de la hoja MAESTRA e instala en esa. No se cambió nada." };
   Object.keys(HOJAS).forEach(tabla);
   if (filas("Configuracion").length === 0) CONFIG_INICIAL.forEach(function (r) {
     var v = r[0] === "consultorio" ? limpio(d.consultorio, 80) : r[0] === "profesional" && d.profesional ? limpio(d.profesional, 80) : r[1];
@@ -562,6 +572,10 @@ function instalar(d) {
   else { // si ya había configuración, solo agrega las claves que falten
     var ya = {}; filas("Configuracion").forEach(function (r) { ya[r.clave] = 1; });
     CONFIG_INICIAL.forEach(function (r) { if (!ya[r[0]]) agregar("Configuracion", { clave: r[0], valor: r[1], descripcion: r[2] }); });
+    filas("Configuracion").forEach(function (r) { // 1.6.2: una instalación repetida lleva el nombre nuevo, nunca el anterior
+      if (r.clave === "consultorio") cambiar("Configuracion", r._fila, { valor: limpio(d.consultorio, 80) });
+      if (r.clave === "profesional" && d.profesional) cambiar("Configuracion", r._fila, { valor: limpio(d.profesional, 80) });
+    });
   }
   cfg._c = null;
   if (filas("Servicios").length === 0) SERVICIOS_INICIALES.forEach(function (s, i) {

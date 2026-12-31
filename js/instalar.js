@@ -117,7 +117,10 @@
       if (!e || e.ok !== true || e.sistema !== "ODONTOLOGIA") { marcar("iUrl", "mal"); return msg("mUrl", "mal", "⛔ Esa dirección es de otro sistema. La hoja debe ser copia de ODONTOLOGIA-MAESTRO."); }
       if (versionMenor(e.version, CFG.SCRIPT)) { marcar("iUrl", "mal"); return msg("mUrl", "mal", "El script de esa hoja es viejo (" + e.version + "). Copia otra vez del MAESTRO o pega el script " + CFG.SCRIPT + " y publica una «Nueva versión»."); }
       if (e.instalado) { marcar("iUrl", "mal"); msg("mUrl", "aviso", "⚠ Este consultorio ya está instalado" + (e.consultorio ? ": «" + e.consultorio + "»" : "") + ". No se instala dos veces."); yaIns = { url: url, e: e }; mostrarYaInstalado(url, e); return unirLicencia(); }
-      ex = { url: url, ok: true, version: e.version, hojas: (e.hojas || []).length };
+      if (e.usada === true) { marcar("iUrl", "mal"); return msg("mUrl", "mal", "⛔ Esta hoja ya tiene datos de otro consultorio. Haga una copia nueva de la hoja MAESTRA y pegue esa dirección. No se cambió nada."); }
+      /* script anterior a 1.6.2: no sabe decir si la hoja está usada; si ya tiene pestañas, se pregunta */
+      var dudosa = e.usada !== false && (e.hojas || []).some(function (h) { return h.nombre === "Citas" && h.existe; });
+      ex = { url: url, dudosa: dudosa, ok: true, version: e.version, hojas: (e.hojas || []).length };
       marcar("iUrl", "bien"); msg("mUrl", "bien", "✅ Conectada · script " + e.version + " · hoja «" + (e.hoja || "") + "» · lista para instalar");
       habilitar();
     });
@@ -194,7 +197,7 @@
     if (!revisarDatos(true) || !ex.ok) return O.aviso("Revisa los avisos en amarillo antes de instalar.", "error");
     var d = datos(), url = ex.url;
     trabajando = true; habilitar();
-    confirmar("¿Instalar «" + d.consultorio + "»?", "Se crean las pestañas, la carpeta de fotos y el usuario dueño en esa hoja. Se hace una sola vez.", "Sí, instalar").then(function (si) {
+    confirmar("¿Instalar «" + d.consultorio + "»?", (ex.dudosa ? "OJO: esta hoja ya tiene pestañas. Ábrala y mire «Citas» y «Fichas»: si hay pacientes, toque «No» y use una copia nueva de la MAESTRA. " : "") + "Se crean las pestañas, la carpeta de fotos y el usuario dueño en esa hoja. Se hace una sola vez.", ex.dudosa ? "Está vacía, instalar" : "Sí, instalar").then(function (si) {
       if (!si) { trabajando = false; habilitar(); return; }
       msg("mBoton", "espera", "⏳ Revisando la hoja otra vez…");
       return estadoDe(url, 20000).then(function (e0) { /* revisa justo antes: nunca instala dos veces */

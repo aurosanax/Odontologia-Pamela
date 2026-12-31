@@ -31,7 +31,7 @@ test('sintaxis del script y versión', () => {
   assert.equal(sv, '1.4.2');
   const sc = (codigo.match(/var VERSION = "([\d.]+)"/) || [])[1];
   assert.equal(sc.split('.').slice(0, 2).join('.'), v.split('.').slice(0, 2).join('.'), 'el script publicado comparte versión mayor.menor con la pantalla (los arreglos solo de pantalla no obligan a pegar el script otra vez)');
-  assert.equal(sc, '1.6.1');
+  assert.equal(sc, '1.6.2');
   assert.match(fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8'), new RegExp('odonto-' + v.replace(/\./g, '\\.')), 'caché con la misma versión');
   assert.match(codigo, /ODONTOLOGIA PAMELA/);
 });
