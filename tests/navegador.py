@@ -102,7 +102,8 @@ def main():
             ok(pg.locator("#pasos li").count() == 5 and "❌" not in pg.inner_text("#pasos"), "instalador: 5 pasos ✅ (" + pg.inner_text("#pasos").replace("\n", " | ") + ")")
             ok(pg.locator("#qrs .ins-qr").count() == 4, "instalador: «¡Listo!» con 4 QR")
             enl = [a.get_attribute("href") for a in pg.locator("#qrs .ins-qr a").all()]
-            ok(all("x=AKfycbPRUEBA_odontologia" in e and "n=consultoriopruebasonrisa" in e for e in enl) and not any("IAS-" in e for e in enl), "instalador: enlaces ?x=&n= sin la licencia")
+            ok(all(e.startswith("https://consultoriopruebasonrisa.iasyndigital.fyi/") and "?" not in e and "x=" not in e for e in enl) and not any("IAS-" in e for e in enl), "instalador: enlaces limpios de su propio sitio (sin ?x ni ?c, sin la licencia)")
+            ok(pg.is_visible("#activar") and "consultoriopruebasonrisa.iasyndigital.fyi" in pg.inner_text("#aSitio"), "instalador: muestra «Copiar datos para activar» con su sitio")
             ok("wa.me" in pg.get_attribute("#btnWa", "href") and "IAS-" not in pg.get_attribute("#btnWa", "href"), "instalador: WhatsApp con los enlaces")
             am = [d for d in tienda if d.get("accion") == "amarrarLicencia"]
             ok(len(am) == 1 and am[0]["codigo"] == "IAS-261206-ODONT" and am[0]["url_exec"] == URL_FALSA, "instalador: licencia amarrada a la hoja")
@@ -319,7 +320,7 @@ def main():
             for est in ["vigente", "no_existe"]:
                 c, q = lic_ctx(est); pl = c.new_page(); pl.goto(base + "panel.html"); pl.wait_for_timeout(900)
                 ok(pl.locator("#iasynLicPausa, #iasynLicAviso").count() == 0, "licencia %s: no se ve nada" % est)
-                ok(len(q) == 1 and ("exec=" + urllib.parse.quote(URL_FALSA, safe="")) in q[0] and "version=1.6.5" in q[0], "licencia %s: pregunta a la tienda con SU /exec" % est); c.close()
+                ok(len(q) == 1 and ("exec=" + urllib.parse.quote(URL_FALSA, safe="")) in q[0] and "version=1.6.6" in q[0], "licencia %s: pregunta a la tienda con SU /exec" % est); c.close()
             c, q = lic_ctx("aviso"); pl = c.new_page(); pl.goto(base + "panel.html"); pl.wait_for_timeout(900)
             ok("vence en 3 días" in pl.inner_text("#iasynLicAviso"), "licencia por vencer: aviso en el panel"); pl.goto(base + "index.html"); pl.wait_for_timeout(900)
             ok(pl.locator("#iasynLicAviso").count() == 0, "licencia por vencer: los pacientes no ven el aviso"); c.close()

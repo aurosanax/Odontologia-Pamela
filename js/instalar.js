@@ -25,6 +25,19 @@
     var m = /^https:\/\/script\.google\.com\/(?:a\/[^/]+\/)?macros\/s\/([A-Za-z0-9_-]{20,120})\/(?:exec|dev)/.exec(String(v || "").trim().replace(/\s+/g, ""));
     return m ? "https://script.google.com/macros/s/" + m[1] + "/exec" : "";
   }
+  /* 1.6.6 · la dirección decide el consultorio: nombre.iasyndigital.fyi (gratis) o dominio propio. Nunca ?x ni ?c. */
+  var RESERVADOS = /^(odontologia|www|medico|pedidos|boutique|tienda|panel|admin|api|mail|app)$/;
+  function dominioDe(t) {
+    t = String(t || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/^www\./, "");
+    if (!t || /\.(github\.io|pages\.dev)$/.test(t) || /(^|\.)iasyndigital\.fyi$/.test(t)) return "";
+    return /^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/.test(t) ? t : "";
+  }
+  function sitioDe(codigo, dominio) {
+    var d = dominioDe(dominio); if (d) return d;
+    codigo = String(codigo || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    return codigo.length >= 3 && !RESERVADOS.test(codigo) ? codigo + ".iasyndigital.fyi" : "";
+  }
+  function compartido() { return ((CFG.SITIOS_PRINCIPALES || []).length > 0); }
   function codigoDe(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "").slice(0, 40); }
   function versionMenor(a, b) { var x = String(a || "0").split(".").map(Number), y = String(b || "0").split(".").map(Number); for (var i = 0; i < 3; i++) { if ((x[i] || 0) < (y[i] || 0)) return true; if ((x[i] || 0) > (y[i] || 0)) return false; } return false; }
   function esperar(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -97,7 +110,7 @@
   function mostrarYaInstalado(url, e) {
     var caja = $("yaInstalado");
     caja.innerHTML = '<p class="nota"><b>✅ ' + esc(e.consultorio || "Consultorio") + "</b> · ábrelo con estos enlaces:</p>" +
-      enlaces(codigoDe(e.consultorio), url).map(function (x) { return '<a class="btn btn-g" href="' + esc(x.enlace) + '">' + esc(x.quien) + "</a> "; }).join("") + '<p class="ins-msg" id="mUnir"></p>';
+      enlaces(sitioDe($("iCodigo").value || codigoDe(e.consultorio), $("iDominio").value)).map(function (x) { return '<a class="btn btn-g" href="' + esc(x.enlace) + '">' + esc(x.quien) + "</a> "; }).join("") + '<p class="ins-msg" id="mUnir"></p>';
     caja.classList.remove("oculto"); $("formInstalar").classList.add("oculto");
   }
   /* 1.5.1 · consultorio YA instalado + licencia válida: une la licencia sin instalar ni tocar la hoja (solo avisa a la tienda). */
@@ -119,7 +132,7 @@
   /* ---------- 3) Datos ---------- */
   function datos() {
     var v = function (id) { return String($(id).value || "").trim(); };
-    return { consultorio: v("iConsultorio"), codigo: codigoDe($("iCodigo").value), profesional: v("iProfesional"), nombre: v("iNombre"), usuario: v("iUsuario").toLowerCase(), clave: $("iClave").value, clave2: $("iClave2").value };
+    return { consultorio: v("iConsultorio"), codigo: codigoDe($("iCodigo").value), dominio: v("iDominio"), profesional: v("iProfesional"), nombre: v("iNombre"), usuario: v("iUsuario").toLowerCase(), clave: $("iClave").value, clave2: $("iClave2").value };
   }
   function revisarDatos(todo) {
     var d = datos(), malos = 0;
@@ -129,7 +142,9 @@
       else { marcar(id, $(id).value ? "bien" : ""); msg(m, bien ? "bien" : "", bien || ""); }
     }
     campo("iConsultorio", "mConsultorio", !d.consultorio ? "Escribe el nombre del consultorio." : "");
-    campo("iCodigo", "mCodigo", d.codigo.length < 3 ? "Mínimo 3 letras o números, sin espacios (ej. sonrisaclara)." : "", d.codigo ? "Enlaces: …?n=" + d.codigo : "");
+    var sitio = sitioDe(d.codigo, d.dominio);
+    campo("iCodigo", "mCodigo", d.codigo.length < 3 ? "Mínimo 3 letras o números, sin espacios (ej. sonrisaclara)." : RESERVADOS.test(d.codigo) ? "Ese nombre está reservado. Elija otro." : "", sitio && !d.dominio ? "Su sitio: " + sitio : "");
+    campo("iDominio", "mDominio", d.dominio && !dominioDe(d.dominio) ? "Escriba un dominio válido (ej. www.odontologiaperez.com), sin github.io ni iasyndigital.fyi." : "", d.dominio ? "Su sitio: " + sitio : "");
     campo("iProfesional", "mProfesional", "");
     campo("iUsuario", "mUsuario", !/^[a-z0-9._-]{3,30}$/.test(d.usuario) ? "De 3 a 30 letras o números, sin espacios (ej. ana)." : "");
     campo("iNombre", "mNombre", !d.nombre ? "Escribe el nombre del dueño." : "");
@@ -204,24 +219,23 @@
   }
 
   /* ---------- 5) Listo: 4 enlaces + QR (sin licencia) ---------- */
-  function enlaces(codigo, url) {
-    var base = String(g.location.href).split("#")[0].split("?")[0].replace(/[^/]*$/, "");
-    var q = cortoDe && cortoDe.url === url ? "?c=" + cortoDe.c : "?x=" + encodeURIComponent(idExec(url)) + (codigo ? "&n=" + encodeURIComponent(codigo) : ""); /* 1.5.4: corto si la tienda lo da */
+  function enlaces(sitio) {
+    var base = compartido() && sitio ? "https://" + sitio + "/" : String(g.location.href).split("#")[0].split("?")[0].replace(/[^/]*$/, "");
     return [
-      { quien: "👑 Dueño", para: "Panel · entra con tu usuario", enlace: base + "panel.html" + q },
-      { quien: "🧑‍💼 Secretaria", para: "Panel · usuario que crea el dueño", enlace: base + "panel.html" + q },
-      { quien: "🙋 Pacientes", para: "Página del consultorio", enlace: base + "index.html" + q },
-      { quien: "📅 Citas", para: "Agendar en línea", enlace: base + "cita.html" + q }
+      { quien: "👑 Dueño", para: "Panel · entra con tu usuario", enlace: base + "panel.html" },
+      { quien: "🧑‍💼 Secretaria", para: "Panel · usuario que crea el dueño", enlace: base + "panel.html" },
+      { quien: "🙋 Pacientes", para: "Página del consultorio", enlace: base + "index.html" },
+      { quien: "📅 Citas", para: "Agendar en línea", enlace: base + "cita.html" }
     ];
   }
   function qr(t) { return "https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&ecc=M&format=png&data=" + encodeURIComponent(t); }
-  function copiar(t) {
-    var hecho = function () { O.aviso("Enlace copiado.", "ok"); };
+  function copiar(t, aviso) {
+    var hecho = function () { O.aviso(aviso || "Enlace copiado.", "ok"); };
     try { if (g.navigator.clipboard) return g.navigator.clipboard.writeText(t).then(hecho, function () { O.aviso("Mantén presionado el enlace para copiarlo."); }); } catch (e) {}
     O.aviso("Mantén presionado el enlace para copiarlo.");
   }
   function mostrarListo(d, url) {
-    var l = enlaces(d.codigo, url);
+    var sitio = sitioDe(d.codigo, d.dominio), l = enlaces(sitio);
     $("listoTitulo").textContent = "¡Listo! «" + d.consultorio + "» ya funciona";
     $("qrs").innerHTML = l.map(function (e, i) {
       return '<div class="ins-qr"><b>' + esc(e.quien) + '</b><img src="' + esc(qr(e.enlace)) + '" alt="Código QR: ' + esc(e.quien) + '" loading="lazy"><small>' + esc(e.para) + '</small><a href="' + esc(e.enlace) + '" target="_blank" rel="noopener">Abrir</a><button type="button" class="btn btn-g btn-peq" data-copiar="' + i + '">Copiar enlace</button></div>';
@@ -229,7 +243,12 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-copiar]"), function (b) { b.addEventListener("click", function () { copiar(l[+b.getAttribute("data-copiar")].enlace); }); });
     $("btnWa").href = "https://wa.me/?text=" + encodeURIComponent("*" + d.consultorio + "* · tus enlaces\n\n" + l.map(function (e) { return e.quien + " (" + e.para + "):\n" + e.enlace; }).join("\n\n") + "\n\nUsuario dueño: " + d.usuario);
     $("btnEntrar").href = l[0].enlace;
-    msg("mListo", "", CFG.PANTALLA_UNICA ? "" : "Estos enlaces ya sirven en el navegador. Para que el teléfono recuerde el consultorio al instalar la app, se usará el dominio de la pantalla única.");
+    var act = $("activar"), datosAct = ["Activar consultorio", "Consultorio: " + d.consultorio, "Sitio: " + sitio, "Script: " + url].join("\n");
+    if (compartido() && sitio) {
+      $("aSitio").textContent = sitio; act.classList.remove("oculto");
+      $("btnActivar").onclick = function () { copiar(datosAct, "Datos copiados."); };
+      msg("mListo", "", d.dominio ? "Para el dominio propio, el cliente debe apuntar su DNS (CNAME) a este sitio." : "");
+    } else { act.classList.add("oculto"); msg("mListo", "", ""); }
     $("avance").classList.add("oculto"); $("listo").classList.remove("oculto");
     trabajando = false; g.scrollTo(0, 0);
   }

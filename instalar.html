@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#023e8a">
 <link rel="icon" type="image/png" href="img/favicon.png">
-<link rel="stylesheet" href="css/panel.css?v=1.6.5">
+<link rel="stylesheet" href="css/panel.css?v=1.6.6">
 </head>
 <body class="instalador">
 <div class="pagina">
@@ -52,9 +52,10 @@
     <h3>Paso 3 · Datos del consultorio y del dueño</h3>
     <div class="campo"><label class="et" for="iConsultorio">Nombre del consultorio</label><input class="ins-in" id="iConsultorio" maxlength="80" placeholder="Ej.: Odontología Sonrisa Clara"><small class="ins-msg" id="mConsultorio"></small></div>
     <div class="fila2">
-      <div class="campo"><label class="et" for="iCodigo">Código corto (va en los enlaces)</label><input class="ins-in" id="iCodigo" maxlength="40" autocapitalize="none" spellcheck="false" placeholder="sonrisaclara"><small class="ins-msg" id="mCodigo"></small></div>
+      <div class="campo"><label class="et" for="iCodigo">Nombre de su dirección</label><input class="ins-in" id="iCodigo" maxlength="40" autocapitalize="none" spellcheck="false" placeholder="sonrisaclara"><small class="ins-msg" id="mCodigo"></small></div>
       <div class="campo"><label class="et" for="iProfesional">Nombre del profesional</label><input class="ins-in" id="iProfesional" maxlength="80" placeholder="Ej.: Dra. Ana Pérez"><small class="ins-msg" id="mProfesional"></small></div>
     </div>
+    <div class="campo"><label class="et" for="iDominio">Dominio propio (opcional, de pago)</label><input class="ins-in" id="iDominio" maxlength="80" autocapitalize="none" spellcheck="false" placeholder="www.odontologiaperez.com"><small class="ins-msg" id="mDominio">Déjelo vacío para usar nombre.iasyndigital.fyi (gratis).</small></div>
     <div class="fila2">
       <div class="campo"><label class="et" for="iUsuario">Usuario dueño</label><input class="ins-in" id="iUsuario" maxlength="30" autocapitalize="none" spellcheck="false" placeholder="ej. ana"><small class="ins-msg" id="mUsuario"></small></div>
       <div class="campo"><label class="et" for="iNombre">Nombre del dueño</label><input class="ins-in" id="iNombre" maxlength="60"><small class="ins-msg" id="mNombre"></small></div>
@@ -79,13 +80,17 @@
     <p class="nota">Abre cada enlace o escanea su QR. Envíalos por WhatsApp al dueño.</p>
     <div class="ins-qrs" id="qrs"></div>
     <p class="nota" id="mListo"></p>
+    <div class="ins-activar oculto" id="activar">
+      <p class="nota"><b>Para activar la dirección:</b> agregue <b id="aSitio"></b> en Cloudflare (Custom domains) y envíe estos datos para anotarla. Hasta entonces los enlaces no abren.</p>
+      <button type="button" class="btn btn-g" id="btnActivar">Copiar datos para activar</button>
+    </div>
     <a class="btn btn-ok" id="btnWa" target="_blank" rel="noopener" href="#">Enviar por WhatsApp</a> <a class="btn btn-p" id="btnEntrar" href="panel.html">Entrar al panel</a>
   </div>
 </div>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
-<script src="js/config.js?v=1.6.5"></script>
-<script src="js/comun.js?v=1.6.5"></script>
-<script src="js/instalar.js?v=1.6.5"></script>
-<script src="js/ojo.js?v=1.6.5"></script>
+<script src="js/config.js?v=1.6.6"></script>
+<script src="js/comun.js?v=1.6.6"></script>
+<script src="js/instalar.js?v=1.6.6"></script>
+<script src="js/ojo.js?v=1.6.6"></script>
 </body>
 </html>
